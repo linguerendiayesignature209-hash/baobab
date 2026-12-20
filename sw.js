@@ -1,8 +1,10 @@
-// Service worker BIG RESET : fonctionnement hors connexion. Change VERSION à chaque mise à jour.
-const VERSION = "br27-v3";
+// Service worker BIG RESET : fonctionnement hors connexion.
+// À CHAQUE MISE À JOUR de l'application, change le numéro de VERSION ci-dessous.
+const VERSION = "br27-v7";
 const FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "confidentialite.html",
-  "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png", "lora.woff", "lora-italic.woff"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(FILES.map(f => c.add(f))))); self.skipWaiting(); });
+  "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png",
+  "poppins-400.woff", "poppins-500.woff", "poppins-700.woff", "lora.woff", "lora-italic.woff"];
+self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))));
   self.clients.claim();
