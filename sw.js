@@ -1,9 +1,9 @@
-// Service worker BIG RESET : fonctionnement hors connexion.
+// Service worker Baobab Élan : fonctionnement hors connexion.
 // À CHAQUE MISE À JOUR de l'application, change le numéro de VERSION ci-dessous.
 const VERSION = "br27-v10";
 const FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "confidentialite.html",
-  "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png",
-  "poppins-400.woff", "poppins-500.woff", "poppins-700.woff", "lora.woff", "lora-italic.woff", "baobab-logo.webp", "baobab-symbole.svg"];
+  "baobab-hero.jpg", "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png",
+  "poppins-400.woff", "poppins-500.woff", "poppins-700.woff", "lora.woff", "lora-italic.woff"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))));

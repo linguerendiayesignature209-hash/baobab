@@ -1,7 +1,7 @@
 {
   "name": "Baobab Élan",
   "short_name": "Baobab Élan",
-  "description": "Carnet de transformation personnelle : grandir en profondeur, s’élever avec force.",
+  "description": "Baobab Élan · Mon carnet de transformation personnelle",
   "lang": "fr",
   "start_url": "./index.html",
   "scope": "./",
