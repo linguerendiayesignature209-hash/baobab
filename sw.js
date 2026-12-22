@@ -1,6 +1,6 @@
 // Service worker BIG RESET : fonctionnement hors connexion.
 // À CHAQUE MISE À JOUR de l'application, change le numéro de VERSION ci-dessous.
-const VERSION = "br27-v9";
+const VERSION = "br27-v10";
 const FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "confidentialite.html",
   "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png",
   "poppins-400.woff", "poppins-500.woff", "poppins-700.woff", "lora.woff", "lora-italic.woff", "baobab-logo.webp", "baobab-symbole.svg"];
