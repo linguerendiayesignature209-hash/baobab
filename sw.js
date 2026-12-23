@@ -1,8 +1,8 @@
 // Service worker Baobab Élan : fonctionnement hors connexion.
 // À CHAQUE MISE À JOUR de l'application, change le numéro de VERSION ci-dessous.
-const VERSION = "br27-v10";
+const VERSION = "br27-v11";
 const FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "confidentialite.html",
-  "baobab-hero.jpg", "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png",
+  "baobab-hero.jpg", "etape1.jpg", "etape2.jpg", "etape3.jpg", "etape4.jpg", "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png",
   "poppins-400.woff", "poppins-500.woff", "poppins-700.woff", "lora.woff", "lora-italic.woff"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
