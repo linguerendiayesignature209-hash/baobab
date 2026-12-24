@@ -109,7 +109,7 @@ async function addButton(){
     app.insertAdjacentHTML("afterbegin",'<p><button class="btn" id="own-btn" style="width:100%">👑 Espace propriétaire</button></p>');
 }
 function panel(){
-  app.innerHTML='<p><button class="btn ghost" id="own-back">‹ Retour</button></p><div class="card"><h2>Créer un code</h2><label class="l">Formule</label><select id="own-plan" '+field+'><option value="ess">Essentiel · 3 000 FCFA</option><option value="pre">Premium · 5 000 FCFA</option></select><label class="l">Nom de la cliente</label><input type="text" id="own-name" '+field+'><label class="l">Son numéro WhatsApp</label><input type="tel" id="own-tel" '+field+'><p><button class="btn" id="own-new">Créer le code</button></p><p class="hint" id="own-msg" role="alert"></p><div id="own-out"></div></div><div class="card"><h2>Codes pour Chariow</h2><p class="hint">50 codes de la formule choisie en haut. Copie-les tout de suite : ils ne seront plus affichés.</p><p><button class="btn" id="own-lot">Créer 50 codes</button></p><p class="hint" id="lot-msg" role="alert"></p><div id="lot-out"></div></div><div class="card"><h2>Suivi des codes</h2><div id="own-list"><p class="hint">Chargement…</p></div></div>';
+  app.innerHTML='<p><button class="btn ghost" id="own-back">‹ Retour</button></p><div class="card"><h2>Créer un code</h2><label class="l">Formule</label><select id="own-plan" '+field+'><option value="ess">Essentiel · 3 000 FCFA</option><option value="pre">Premium · 5 000 FCFA</option></select><label class="l">Nom de la cliente</label><input type="text" id="own-name" '+field+'><label class="l">Son numéro WhatsApp</label><input type="tel" id="own-tel" '+field+'><p><button class="btn" id="own-new">Créer le code</button></p><p class="hint" id="own-msg" role="alert"></p><div id="own-out"></div></div><div class="card"><h2>Codes pour Chariow</h2><p class="hint">50 codes de la formule choisie en haut. Copie-les tout de suite : ils ne seront plus affichés.</p><p><button class="btn" id="own-lot">Créer 50 codes</button></p><p class="hint" id="lot-msg" role="alert"></p><div id="lot-out"></div></div><div class="card"><h2>Fichier pour Chariow</h2><p class="hint">Colle ta note avec les codes d’une seule formule. Rien n’est envoyé sur internet.</p><textarea id="txt-in" rows="6" '+field+'></textarea><p><button class="btn" id="txt-go">Télécharger le fichier .txt</button></p><p class="hint" id="txt-msg" role="alert"></p></div><div class="card"><h2>Suivi des codes</h2><div id="own-list"><p class="hint">Chargement…</p></div></div>';
   window.scrollTo(0,0);list();
 }
 async function list(){
@@ -148,6 +148,16 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("#lot-copy");if(!b)return;
   const t=b.parentNode.previousElementSibling;
   navigator.clipboard.writeText(t.value).then(()=>b.textContent="Copié ✓",()=>{t.select();b.textContent="Appuie longuement sur les codes pour copier"});
+});
+document.addEventListener("click",e=>{
+  if(e.target.id!=="txt-go")return;
+  const m=document.getElementById("txt-msg"), found=document.getElementById("txt-in").value.toUpperCase().match(/\b(ESS|PRE)(-[0-9A-F]{4}){3}\b/g)||[], codes=[...new Set(found)];
+  if(!codes.length){m.textContent="Aucun code trouvé. Colle toute ta note.";return}
+  const ess=codes.filter(c=>c.startsWith("ESS")).length;
+  if(ess&&ess<codes.length){m.textContent="Il y a des codes Essentiel ET Premium. Colle une seule formule.";return}
+  const nom=ess?"essentiel":"premium", a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([codes.join("\n")],{type:"text/plain"}));a.download="codes-"+nom+".txt";a.click();
+  m.textContent=codes.length+" codes "+nom+" dans le fichier codes-"+nom+".txt (Téléchargements).";
 });
 document.addEventListener("click",e=>{
   if(e.target.id==="own-lot")lot(e.target);
