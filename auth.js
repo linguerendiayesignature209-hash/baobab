@@ -12,7 +12,7 @@ async function call(path,body,token){
     throw Error(/already|exists/i.test(m)?"Ce numéro a déjà un compte : touche « J’ai un compte ».":/invalid.*(credential|grant)/i.test(m)?"Numéro ou mot de passe incorrect.":/rate/i.test(m)?"Trop d’essais. Patiente quelques minutes.":"Le service n’a pas répondu correctement. Réessaie.")}
   return d;
 }
-function keep(d,phone){tok=d.access_token;set(SK,JSON.stringify({r:d.refresh_token,p:phone}))}
+function keep(d,phone){if(!tok)owner=null;tok=d.access_token;set(SK,JSON.stringify({r:d.refresh_token,p:phone}))}
 async function token(){
   if(tok)return tok;const s=JSON.parse(get(SK)||"null");if(!s)throw Error("Reconnecte-toi.");
   const d=await call("/auth/v1/token?grant_type=refresh_token",{refresh_token:s.r});keep(d,s.p);return tok;
@@ -89,4 +89,49 @@ document.addEventListener("click",async e=>{
   try{const p=await redeem(document.getElementById("uc").value);if(p==="ess")throw Error("Ce code correspond à la formule Essentiel.");grant(p);stamp();render()}
   catch(x){m.textContent=x.message;if(/Reconnecte/.test(x.message))screen_()}
 },true);
+
+// ===== Espace propriétaire (le serveur vérifie les droits à chaque action) =====
+let owner=null, asking=false;
+let app=null;
+const field='style="width:100%;min-height:48px;font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px"';
+async function addButton(){
+  if(!app.querySelector(".mgrid")||app.querySelector("#own-btn")||!get(SK))return;
+  if(owner===null){
+    if(asking||!navigator.onLine)return;asking=true;
+    try{owner=await rpc("is_owner")===true}catch(e){}
+    asking=false;
+  }
+  if(owner&&app.querySelector(".mgrid")&&!app.querySelector("#own-btn"))
+    app.insertAdjacentHTML("afterbegin",'<p><button class="btn" id="own-btn" style="width:100%">👑 Espace propriétaire</button></p>');
+}
+function panel(){
+  app.innerHTML='<p><button class="btn ghost" id="own-back">‹ Retour</button></p><div class="card"><h2>Créer un code</h2><label class="l">Formule</label><select id="own-plan" '+field+'><option value="ess">Essentiel · 3 000 FCFA</option><option value="pre">Premium · 5 000 FCFA</option></select><label class="l">Nom de la cliente</label><input type="text" id="own-name" '+field+'><label class="l">Son numéro WhatsApp</label><input type="tel" id="own-tel" '+field+'><p><button class="btn" id="own-new">Créer le code</button></p><p class="hint" id="own-msg" role="alert"></p><div id="own-out"></div></div><div class="card"><h2>Suivi des codes</h2><div id="own-list"><p class="hint">Chargement…</p></div></div>';
+  window.scrollTo(0,0);list();
+}
+async function list(){
+  const el=document.getElementById("own-list");
+  try{
+    const rows=await rpc("owner_list_codes"), used=rows.filter(r=>r.used_at), shown=rows.filter(r=>r.used_at||r.label!=="v1");
+    el.innerHTML='<p><b>'+used.length+' utilisé(s)</b> · '+(rows.length-used.length)+' libre(s)</p>'+shown.map(r=>'<p style="border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere"><b>'+esc(r.label||"Sans nom")+'</b> · '+(r.plan==="pre"?"Premium":r.plan==="ess"?"Essentiel":"Propriétaire")+'<br><span class="hint">'+(r.used_at?"Utilisé le "+new Date(r.used_at).toLocaleDateString("fr-FR")+" par "+esc(r.identifiant||"compte supprimé"):"Pas encore utilisé")+'</span></p>').join("");
+  }catch(e){el.innerHTML='<p class="hint">'+esc(e.message)+'</p>'}
+}
+async function create(btn){
+  const v=id=>document.getElementById(id).value.trim(), m=document.getElementById("own-msg"), plan=v("own-plan"), name=v("own-name");
+  if(!name){m.textContent="Écris le nom de la cliente.";return}
+  let tel="";try{if(v("own-tel"))tel=phoneOf(v("own-tel"))}catch(e){m.textContent=e.message;return}
+  btn.disabled=true;m.textContent="Un instant…";
+  try{
+    const code=(await rpc("owner_create_codes",{p_plan:plan,p_n:1,p_label:name}))[0];
+    const text="Bonjour "+name+", voici ton code Baobab Élan "+(plan==="pre"?"Premium":"Essentiel")+" : "+code+"\nOuvre "+location.href.split(/[?#]/)[0]+" puis touche « Créer mon compte ». Ce code sert pour un seul compte.";
+    m.textContent="Envoie ce code maintenant : il ne sera plus affiché.";
+    document.getElementById("own-out").insertAdjacentHTML("afterbegin",'<p style="font:700 18px monospace;overflow-wrap:anywhere;user-select:all">'+esc(code)+'</p><p><a class="btn" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+tel+'?text='+encodeURIComponent(text)+'">Envoyer par WhatsApp</a></p>');
+    list();
+  }catch(e){m.textContent=e.message}
+  btn.disabled=false;
+}
+document.addEventListener("click",e=>{
+  const id=(e.target.closest("button")||{}).id;
+  if(id==="own-btn")panel();else if(id==="own-back")render();else if(id==="own-new")create(e.target.closest("button"));
+});
+document.addEventListener("DOMContentLoaded",()=>{app=document.getElementById("app");new MutationObserver(addButton).observe(app,{childList:true});addButton()});
 })();
