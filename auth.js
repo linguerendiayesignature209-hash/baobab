@@ -109,7 +109,7 @@ async function addButton(){
     app.insertAdjacentHTML("afterbegin",'<p><button class="btn" id="own-btn" style="width:100%">👑 Espace propriétaire</button></p>');
 }
 function panel(){
-  app.innerHTML='<p><button class="btn ghost" id="own-back">‹ Retour</button></p><div class="card"><h2>Créer un code</h2><label class="l">Formule</label><select id="own-plan" '+field+'><option value="ess">Essentiel · 3 000 FCFA</option><option value="pre">Premium · 5 000 FCFA</option></select><label class="l">Nom de la cliente</label><input type="text" id="own-name" '+field+'><label class="l">Son numéro WhatsApp</label><input type="tel" id="own-tel" '+field+'><p><button class="btn" id="own-new">Créer le code</button></p><p class="hint" id="own-msg" role="alert"></p><div id="own-out"></div></div><div class="card"><h2>Suivi des codes</h2><div id="own-list"><p class="hint">Chargement…</p></div></div>';
+  app.innerHTML='<p><button class="btn ghost" id="own-back">‹ Retour</button></p><div class="card"><h2>Créer un code</h2><label class="l">Formule</label><select id="own-plan" '+field+'><option value="ess">Essentiel · 3 000 FCFA</option><option value="pre">Premium · 5 000 FCFA</option></select><label class="l">Nom de la cliente</label><input type="text" id="own-name" '+field+'><label class="l">Son numéro WhatsApp</label><input type="tel" id="own-tel" '+field+'><p><button class="btn" id="own-new">Créer le code</button></p><p class="hint" id="own-msg" role="alert"></p><div id="own-out"></div></div><div class="card"><h2>Codes pour Chariow</h2><p class="hint">50 codes de la formule choisie en haut. Copie-les tout de suite : ils ne seront plus affichés.</p><p><button class="btn" id="own-lot">Créer 50 codes</button></p><p class="hint" id="lot-msg" role="alert"></p><div id="lot-out"></div></div><div class="card"><h2>Suivi des codes</h2><div id="own-list"><p class="hint">Chargement…</p></div></div>';
   window.scrollTo(0,0);list();
 }
 async function list(){
@@ -133,7 +133,24 @@ async function create(btn){
   }catch(e){m.textContent=e.message}
   btn.disabled=false;
 }
+async function lot(btn){
+  const m=document.getElementById("lot-msg"), plan=document.getElementById("own-plan").value, nom=plan==="pre"?"Premium":"Essentiel";
+  if(!confirm("Créer 50 codes "+nom+" ?"))return;
+  btn.disabled=true;m.textContent="Un instant…";
+  try{
+    const codes=(await rpc("owner_create_codes",{p_plan:plan,p_n:50,p_label:"Chariow "+nom})).join("\n");
+    document.getElementById("lot-out").insertAdjacentHTML("afterbegin",'<p><b>'+nom+'</b></p><textarea readonly rows="8" '+field+'>'+esc(codes)+'</textarea><p><button class="btn" id="lot-copy">Copier les 50 codes</button></p>');
+    m.textContent="50 codes "+nom+" créés.";list();
+  }catch(x){m.textContent=x.message}
+  btn.disabled=false;
+}
 document.addEventListener("click",e=>{
+  const b=e.target.closest("#lot-copy");if(!b)return;
+  const t=b.parentNode.previousElementSibling;
+  navigator.clipboard.writeText(t.value).then(()=>b.textContent="Copié ✓",()=>{t.select();b.textContent="Appuie longuement sur les codes pour copier"});
+});
+document.addEventListener("click",e=>{
+  if(e.target.id==="own-lot")lot(e.target);
   const id=(e.target.closest("button")||{}).id;
   if(id==="own-btn")panel();else if(id==="own-back")render();else if(id==="own-new")create(e.target.closest("button"));
 });
