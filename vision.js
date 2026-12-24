@@ -34,6 +34,9 @@ create policy "steps_own" on public.vision_board_steps for all to authenticated
 window.BaobabVisionBoard = (() => {
   const KEY = 'baobab_elan_vision_board_2027', PIN = KEY + '_pin';
   const CATS = ['Spirituel & Famille','Carrière & Entreprise','Finances','Santé & Énergie','Créativité'];
+  const EX = [['Prendre soin de ma famille', CATS[0], ['Choisir un moment par semaine avec les enfants', 'Ranger le téléphone pendant ce moment', 'Le faire quatre semaines de suite']],
+    ['Développer mon activité', CATS[1], ['Écrire mon offre en une phrase', 'La présenter à 5 personnes', 'Noter ma première commande']],
+    ['Mettre de l’argent de côté', CATS[2], ['Fixer un petit montant par semaine', 'Le mettre à part dès réception', 'Faire le point à la fin du mois']]];
   const WORDS = ['Un petit pas fait aujourd’hui vaut mieux qu’un grand pas remis à demain.','Le baobab grandit sans bruit. Toi aussi.','Ce que tu arroses avec constance finit par porter.','Avance à ton rythme, mais reste fidèle à ta direction.','Tu as le droit de recommencer autant de fois qu’il le faut.','Des racines profondes, puis des branches hautes.','Choisis une seule étape et termine-la.','Ta paix compte autant que tes résultats.','Ce qui est écrit clairement devient plus facile à commencer.','Célèbre le chemin parcouru avant de regarder ce qui reste.','La discipline est une douceur que tu offres à la femme ou à l’homme de demain.','Dire non à une distraction, c’est dire oui à ton élan.','Même à l’ombre, les racines travaillent.','Aujourd’hui, fais simple et fais vrai.'];
   let root, S, filter = 'Tous', locked = false, word = 0, fails = 0, wait = 0, pop = null, client = null;
 
@@ -54,7 +57,7 @@ window.BaobabVisionBoard = (() => {
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
-    catch { toast('Mémoire pleine : retirez une image ou exportez vos données.'); return false; }
+    catch { toast('Mémoire pleine : retire une image ou télécharge une copie.'); return false; }
   }
   function toast(t) {
     const el = $('.bvb-toast'); el.textContent = t; el.hidden = false;
@@ -77,7 +80,7 @@ window.BaobabVisionBoard = (() => {
   }
   const pinData = () => { try { return JSON.parse(localStorage.getItem(PIN)); } catch { return null; } };
   async function checkPin(pin) {
-    if (Date.now() < wait) { toast('Trop d’essais. Patientez 30 secondes.'); return false; }
+    if (Date.now() < wait) { toast('Trop d’essais. Patiente 30 secondes.'); return false; }
     const p = pinData();
     if (await hash(pin, p.salt) === p.hash) { fails = 0; return true; }
     if (++fails >= 5) { wait = Date.now() + 30000; fails = 0; }
@@ -111,7 +114,7 @@ window.BaobabVisionBoard = (() => {
     let cover = g?.cover || '';
     if (v.keep === '' || (cover.startsWith('http') && !v.url)) cover = '';
     if (v.url) cover = okImg(v.url);
-    if (v.file) try { cover = await shrink(v.file); } catch { toast('Image illisible. Essayez un JPG ou un PNG.'); }
+    if (v.file) try { cover = await shrink(v.file); } catch { toast('Image illisible. Essaie un JPG ou un PNG.'); }
     const data = { title: v.title || 'Sans titre', category: v.category, cover, updated_at: now() };
     const before = JSON.stringify(S);
     if (g) Object.assign(g, data); else S.goals.push({ id: uuid(), steps: [], ...data });
@@ -131,7 +134,7 @@ window.BaobabVisionBoard = (() => {
       <div class="bvb-cover">${g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc(g.title[0])}</div>
       <div class="bvb-body"><h3>${esc(g.title)}</h3><div class="bvb-cat">${esc(g.category)}</div>
       <div class="bvb-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>
-      <p>${done ? '✦ Objectif accompli. Savourez.' : g.steps.length ? p + ' % accompli' : 'Ajoutez votre première étape.'}</p>
+      <p>${done ? '✦ Objectif accompli. Savoure.' : g.steps.length ? p + ' % accompli' : 'Ajoute ta première étape.'}</p>
       ${g.steps.map(s => `<div class="bvb-step" data-s="${s.id}"><label><input type="checkbox" ${s.completed ? 'checked' : ''}><span>${esc(s.label)}</span></label><button class="bvb-x" data-a="delStep" aria-label="Supprimer l’étape ${esc(s.label)}">✕</button></div>`).join('')}
       <div class="bvb-add"><input placeholder="Nouvelle étape" aria-label="Nouvelle étape" maxlength="120"><button data-a="addStep">Ajouter</button></div>
       <div class="bvb-row"><button data-a="edit">Modifier</button><button data-a="del">Supprimer</button></div></div></article>`;
@@ -146,11 +149,11 @@ window.BaobabVisionBoard = (() => {
     $('.bvb-gauge').innerHTML = locked ? '' : rings(pct(S.goals.flatMap(g => g.steps)));
     $('.bvb-data').hidden = locked;
     $('.bvb-board').innerHTML = locked
-      ? `<div class="bvb-empty"><h2>Votre tableau est verrouillé</h2><p>Vos rêves restent à l’abri des regards.</p><button class="bvb-main" data-a="unlock">Déverrouiller</button></div>`
+      ? `<div class="bvb-empty"><h2>Ton tableau est verrouillé</h2><p>Tes rêves restent à l’abri des regards.</p><button class="bvb-main" data-a="unlock">Déverrouiller</button></div>`
       : `<nav class="bvb-filters" aria-label="Domaines">${['Tous', ...CATS].map(c => `<button data-a="filter" data-c="${esc(c)}" aria-pressed="${c === filter}">${esc(c)}</button>`).join('')}</nav>
          <button class="bvb-main" data-a="new">Ajouter un objectif</button>
          <div class="bvb-grid">${list.map(card).join('')}</div>
-         ${list.length ? '' : '<div class="bvb-empty"><h2>Une page à vous</h2><p>Que voulez-vous voir grandir en 2027 ?</p></div>'}`;
+         ${list.length ? '' : `<div class="bvb-empty"><img src="baobab-hero.jpg" alt="" style="width:150px;height:150px;object-fit:cover;border-radius:50%;border:3px solid #C9A227"><h2>Une page à toi</h2><p>Que veux-tu voir grandir en 2027 ?</p>${S.goals.length ? '' : '<p>Commence avec un exemple :</p>' + EX.map((x, i) => `<p><button data-a="ex" data-i="${i}">＋ ${esc(x[0])}</button></p>`).join('')}</div>`}`;
     pop = null;
   }
 
@@ -159,7 +162,7 @@ window.BaobabVisionBoard = (() => {
     const a = b.dataset.a, card = b.closest('[data-g]'), g = card && S.goals.find(x => x.id === card.dataset.g);
     if (a === 'theme') { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); }
     else if (a === 'next') { word = (word + 1) % WORDS.length; $('.bvb-word p').textContent = WORDS[word]; return; }
-    else if (a === 'copy') { try { await navigator.clipboard.writeText(WORDS[word]); toast('Mot copié.'); } catch { toast('Copie impossible : appuyez longuement sur le texte.'); } return; }
+    else if (a === 'copy') { try { await navigator.clipboard.writeText(WORDS[word]); toast('Mot copié.'); } catch { toast('Copie impossible : appuie longuement sur le texte.'); } return; }
     else if (a === 'pin') return managePin();
     else if (a === 'lock') locked = true;
     else if (a === 'unlock') {
@@ -169,6 +172,11 @@ window.BaobabVisionBoard = (() => {
     else if (locked) return;
     else if (a === 'filter') filter = b.dataset.c;
     else if (a === 'new') return editGoal();
+    else if (a === 'ex') {
+      const [title, category, steps] = EX[b.dataset.i];
+      S.goals.push({ id: uuid(), title, category, cover: '', updated_at: now(), steps: steps.map(label => ({ id: uuid(), label, completed: false, updated_at: now() })) });
+      filter = 'Tous'; save();
+    }
     else if (a === 'edit') return editGoal(g);
     else if (a === 'del') {
       if (!await ask('Supprimer cet objectif ?', '<p>Ses étapes seront aussi supprimées.</p>', 'Supprimer')) return;
@@ -189,7 +197,7 @@ window.BaobabVisionBoard = (() => {
       l.download = 'vision-board-2027.json'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1000); return;
     }
     else if (a === 'reset') {
-      if (!await ask('Tout réinitialiser ?', '<p>Tous les objectifs de cet appareil seront effacés. Exportez-les d’abord si vous voulez les garder.</p>', 'Tout effacer')) return;
+      if (!await ask('Tout réinitialiser ?', '<p>Tous les objectifs de cet appareil seront effacés. Télécharge une copie d’abord si tu veux les garder.</p>', 'Tout effacer')) return;
       S = clean({ goals: [], theme: S.theme }); save();
     }
     render();
@@ -207,8 +215,8 @@ window.BaobabVisionBoard = (() => {
     if (t.matches('.bvb-import') && t.files[0]) {
       try {
         const d = clean(JSON.parse(await t.files[0].text()));
-        if (await ask('Importer ce fichier ?', `<p>${d.goals.length} objectif(s) remplaceront votre tableau actuel.</p>`, 'Importer')) { const old = S; S = d; if (!save()) S = old; render(); }
-      } catch { toast('Ce fichier n’est pas un export Vision Board valide.'); }
+        if (await ask('Restaurer cette copie ?', `<p>${d.goals.length} objectif(s) remplaceront ton tableau actuel.</p>`, 'Importer')) { const old = S; S = d; if (!save()) S = old; render(); }
+      } catch { toast('Ce fichier n’est pas une copie du Vision Board.'); }
       t.value = '';
     }
   }
@@ -257,7 +265,7 @@ window.BaobabVisionBoard = (() => {
       <div class="bvb-head"><div><h1>Ma vision 2027</h1><p>Grandir en profondeur. S’élever avec force.</p></div><div class="bvb-gauge"></div></div></div></header>
       <main class="bvb-wrap"><section class="bvb-word"><h2>Le petit mot du jour</h2><p aria-live="polite"></p><button data-a="next">Suivant</button> <button data-a="copy">Copier</button></section>
       <div class="bvb-board"></div>
-      <footer class="bvb-data"><h2>Mes données</h2><div class="bvb-row"><button data-a="export">Exporter JSON</button><label class="bvb-file">Importer JSON<input class="bvb-import" type="file" accept=".json,application/json"></label><button data-a="reset">Réinitialiser</button></div></footer></main>
+      <footer class="bvb-data"><h2>Mes données</h2><div class="bvb-row"><button data-a="export">Télécharger une copie</button><label class="bvb-file">Restaurer une copie<input class="bvb-import" type="file" accept=".json,application/json"></label><button data-a="reset">Réinitialiser</button></div></footer></main>
       <dialog></dialog><div class="bvb-toast" role="status" hidden></div>`;
     try { S = clean(JSON.parse(localStorage.getItem(KEY)) || { goals: [] }); }
     catch {
