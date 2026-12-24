@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3B1470"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Baobab Élan"><script src="config.js"></script>
+<meta name="theme-color" content="#3B1470"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Baobab Élan"><script src="auth.js"></script>
+<script src="config.js"></script>
 <title>Baobab Élan · Mon carnet de transformation</title>
 <style>
 @font-face{font-family:'Lora';src:url(lora.woff) format('woff');font-weight:400 700;font-style:normal;font-display:swap}@font-face{font-family:'Lora';src:url(lora-italic.woff) format('woff');font-weight:400 700;font-style:italic;font-display:swap}
@@ -402,7 +403,7 @@ document.getElementById("app").innerHTML='<div class="hero"><img src="baobab-her
 document.getElementById("kb").onclick=async()=>{const k=document.getElementById("kc").value.toUpperCase().replace(/[^A-Z0-9]/g,""),p=CFG.keys[await sha(k)];if(p){PLAN=p;try{localStorage.setItem("br27_plan",p)}catch(e){}stamp();document.getElementById("tabs").style.display="";render()}else document.getElementById("km").textContent="Ce code n’est pas reconnu. Vérifie-le ou contacte le support."}}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-if(CFG.accessRequired&&!PLAN)gate();else if(hasPin())lock();else render();
+if(window.baBoot)baBoot();else if(CFG.accessRequired&&!PLAN)gate();else if(hasPin())lock();else render();
 </script>
 <script src="vision.js"></script>
 </body>

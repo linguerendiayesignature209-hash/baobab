@@ -1,0 +1,92 @@
+// Baobab Élan : compte (téléphone + mot de passe), code à usage unique, code de récupération.
+(()=>{
+const URL_="https://hmfkhgpuvafssbztqrkn.supabase.co", KEY_="sb_publishable_oYtRRXXR3uyNT0E3-JCeKw_-RiWLvo_";
+const SK="br27_sess", RK="br27_recup";
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+let tok=null;
+async function call(path,body,token){
+  let r;try{r=await fetch(URL_+path,{method:body?"POST":"GET",headers:Object.assign({apikey:KEY_,"Content-Type":"application/json"},token?{Authorization:"Bearer "+token}:{}),body:body?JSON.stringify(body):undefined})}
+  catch(e){throw Error("Pas de connexion internet. Réessaie avec le réseau.")}
+  const d=await r.json().catch(()=>null);
+  if(!r.ok){const m=(d&&(d.error_code||d.msg||d.message||d.error_description))||"";
+    throw Error(/already|exists/i.test(m)?"Ce numéro a déjà un compte : touche « J’ai un compte ».":/invalid.*(credential|grant)/i.test(m)?"Numéro ou mot de passe incorrect.":/rate/i.test(m)?"Trop d’essais. Patiente quelques minutes.":"Le service n’a pas répondu correctement. Réessaie.")}
+  return d;
+}
+function keep(d,phone){tok=d.access_token;set(SK,JSON.stringify({r:d.refresh_token,p:phone}))}
+async function token(){
+  if(tok)return tok;const s=JSON.parse(get(SK)||"null");if(!s)throw Error("Reconnecte-toi.");
+  const d=await call("/auth/v1/token?grant_type=refresh_token",{refresh_token:s.r});keep(d,s.p);return tok;
+}
+const rpc=async(f,a)=>call("/rest/v1/rpc/"+f,a||{},await token());
+function phoneOf(v){let n=v.replace(/\D/g,"").replace(/^00/,"");if(n.length===9&&n[0]==="7")n="221"+n;if(n.length<10||n.length>15)throw Error("Numéro incomplet. Ex. : 77 123 45 67 (hors Sénégal, ajoute l’indicatif).");return n}
+const email=p=>p+"@baobab-elan.app";
+const WHY={invalide:"Ce code n’est pas reconnu. Vérifie-le.",utilise:"Ce code a déjà été utilisé sur un autre compte.",connexion:"Reconnecte-toi."};
+async function redeem(code){const p=await rpc("redeem_code",{p_code:code});if(WHY[p])throw Error(WHY[p]);return p}
+function grant(plan){PLAN=plan==="ess"?"ess":"pre";set("br27_plan",PLAN)}
+function enter(){document.getElementById("tabs").style.display="";if(hasPin())lock();else render()}
+
+const inp=(id,l,type,extra)=>'<label class="l" for="'+id+'">'+l+'</label><input type="'+type+'" id="'+id+'" '+(extra||"")+' style="width:100%;min-height:48px;font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px">';
+const PH=()=>inp("a-tel","Numéro de téléphone","tel",'autocomplete="tel"'), PW=l=>inp("a-pw",l,"password",'autocomplete="current-password"'), CODE=l=>inp("a-code",l,"text",'autocapitalize="characters" autocomplete="off"');
+const link=(m,t)=>'<p style="text-align:center"><button class="btn ghost" data-am="'+m+'">'+t+'</button></p>';
+const VIEWS={
+  new:['Créer mon compte',()=>PH()+PW("Mot de passe (8 caractères au moins)")+CODE("Code d’activation"),"Activer mon accès",()=>link("in","J’ai un compte")],
+  in:['Me connecter',()=>PH()+PW("Mot de passe"),"Me connecter",()=>link("new","Créer mon compte")+link("lost","Mot de passe oublié")],
+  lost:['Nouveau mot de passe',()=>PH()+CODE("Code de récupération")+PW("Nouveau mot de passe (8 caractères au moins)"),"Changer le mot de passe",()=>link("in","Retour")],
+  code:['Mon code d’activation',()=>CODE("Code d’activation"),"Activer",()=>link("in","Utiliser un autre numéro")]};
+let box=null;
+function show(mode,msg){
+  const v=VIEWS[mode];box.dataset.mode=mode;
+  box.innerHTML='<h2>'+v[0]+'</h2>'+v[1]()+'<p style="margin:14px 0 0;text-align:center"><button class="btn" id="a-go">'+v[2]+'</button></p><p class="hint" id="a-msg" role="alert">'+(msg||"")+'</p>'+v[3]();
+}
+function recovery(code){
+  box.innerHTML='<h2>Note ce code maintenant</h2><p class="hint">C’est le seul moyen de retrouver ton compte si tu oublies ton mot de passe. Fais une capture d’écran.</p><p style="font:700 20px monospace;text-align:center;overflow-wrap:anywhere">'+esc(code)+'</p><p style="text-align:center"><button class="btn" id="a-ok">Je l’ai noté</button></p>';
+  box.querySelector("#a-ok").onclick=()=>{set(RK,null);enter()};
+}
+async function finish(){
+  const c=await rpc("ensure_recovery");if(c)set(RK,c);
+  const pending=get(RK);if(pending)recovery(pending);else enter();
+}
+async function submit(){
+  const val=id=>(box.querySelector("#"+id)||{}).value||"", mode=box.dataset.mode, b=box.querySelector("#a-go"), m=box.querySelector("#a-msg");
+  b.disabled=true;m.textContent="Un instant…";
+  try{
+    if(mode==="code"){grant(await redeem(val("a-code")));return await finish()}
+    const phone=phoneOf(val("a-tel")), pw=val("a-pw");
+    if(mode!=="in"&&pw.length<8)throw Error("Mot de passe trop court : 8 caractères au moins.");
+    if(mode==="lost"){
+      if(!await call("/rest/v1/rpc/reset_password",{p_phone:phone,p_code:val("a-code"),p_new:pw}))throw Error("Numéro ou code de récupération incorrect.");
+      set(RK,null);return show("in","Mot de passe changé. Connecte-toi.");
+    }
+    if(mode==="new"){
+      if(!val("a-code").trim())throw Error("Saisis ton code d’activation.");
+      const d=await call("/auth/v1/signup",{email:email(phone),password:pw});keep(d,phone);set(RK,null);
+      try{grant(await redeem(val("a-code")))}catch(e){return show("code",esc(e.message))}
+    }else{
+      keep(await call("/auth/v1/token?grant_type=password",{email:email(phone),password:pw}),phone);set(RK,null);
+      const rows=await call("/rest/v1/profiles?select=plan",null,tok);
+      if(!rows.length)return show("code","Ton compte attend son code d’activation.");
+      grant(rows[0].plan);
+    }
+    await finish();
+  }catch(e){m.textContent=e.message;b.disabled=false}
+}
+function screen_(){
+  gate();                       // garde l'écran de vente (prix, boutons WhatsApp)
+  box=document.getElementById("kc").closest(".card");
+  const had=get("br27_plan");PLAN=null;
+  box.onclick=e=>{const t=e.target.closest("[data-am]");if(t)show(t.dataset.am);else if(e.target.id==="a-go")submit()};
+  box.onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")submit()};
+  show("new",had?"Ton carnet est toujours là. Crée ton compte avec ton code.":"");
+}
+window.baBoot=()=>{
+  const ok=get("br27_plan")&&(get(SK)&&!get(RK)||!navigator.onLine);
+  if(!CFG.accessRequired||ok){if(hasPin())lock();else render()}else screen_();
+};
+// Passage à Premium : le code est vérifié par le serveur
+document.addEventListener("click",async e=>{
+  if(!e.target.closest("[data-up]"))return;e.stopImmediatePropagation();
+  const m=document.getElementById("um");m.textContent="Un instant…";
+  try{const p=await redeem(document.getElementById("uc").value);if(p==="ess")throw Error("Ce code correspond à la formule Essentiel.");grant(p);stamp();render()}
+  catch(x){m.textContent=x.message;if(/Reconnecte/.test(x.message))screen_()}
+},true);
+})();
