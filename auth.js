@@ -4,8 +4,8 @@ const URL_="https://hmfkhgpuvafssbztqrkn.supabase.co", KEY_="sb_publishable_oYtR
 const SK="br27_sess", RK="br27_recup";
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 let tok=null;
-async function call(path,body,token){
-  let r;try{r=await fetch(URL_+path,{method:body?"POST":"GET",headers:Object.assign({apikey:KEY_,"Content-Type":"application/json"},token?{Authorization:"Bearer "+token}:{}),body:body?JSON.stringify(body):undefined})}
+async function call(path,body,token,extra){
+  let r;try{r=await fetch(URL_+path,{method:body?"POST":"GET",headers:Object.assign({apikey:KEY_,"Content-Type":"application/json"},token?{Authorization:"Bearer "+token}:{},extra||{}),body:body?JSON.stringify(body):undefined})}
   catch(e){throw Error("Pas de connexion internet. Réessaie avec le réseau.")}
   const d=await r.json().catch(()=>null);
   if(!r.ok){const m=(d&&(d.error_code||d.msg||d.message||d.error_description))||"";
@@ -138,4 +138,36 @@ document.addEventListener("click",e=>{
   if(id==="own-btn")panel();else if(id==="own-back")render();else if(id==="own-new")create(e.target.closest("button"));
 });
 document.addEventListener("DOMContentLoaded",()=>{app=document.getElementById("app");new MutationObserver(addButton).observe(app,{childList:true});addButton()});
+
+// ===== Sauvegarde en ligne, uniquement quand la personne touche le bouton =====
+const VK="baobab_elan_vision_board_2027";
+const last=async()=>(await call("/rest/v1/backups?select=data,updated_at",null,await token()))[0];
+const day=d=>new Date(d).toLocaleString("fr-FR",{dateStyle:"long",timeStyle:"short"});
+function addBackup(){
+  if(!app.querySelector(".mgrid")||app.querySelector("#bk-card")||!get(SK))return;
+  app.insertAdjacentHTML("beforeend",'<div class="card" id="bk-card"><h2>☁️ Sauvegarde en ligne</h2><p class="hint">Pour retrouver ton carnet sur un autre téléphone. Rien n’est envoyé sans ton geste.</p><p><button class="btn" id="bk-save">Sauvegarder maintenant</button></p><p><button class="btn ghost" id="bk-load">Récupérer ma sauvegarde</button></p><p class="hint" id="bk-msg" role="alert"></p></div>');
+}
+async function backup(btn,save){
+  const m=document.getElementById("bk-msg");btn.disabled=true;m.textContent="Un instant…";
+  try{
+    const old=await last();
+    if(save){
+      if(old&&!confirm("Remplacer ta sauvegarde du "+day(old.updated_at)+" ?")){m.textContent="Rien n’a changé.";return}
+      const data=JSON.stringify({carnet:JSON.stringify(S),vision:get(VK)});
+      if(new TextEncoder().encode(data).length>=3000000)throw Error("Sauvegarde trop lourde : retire quelques images du Vision Board.");
+      const s=JSON.parse(get(SK)), me=await call("/auth/v1/user",null,await token());
+      await call("/rest/v1/backups",{user_id:me.id,data:data,updated_at:new Date().toISOString()},await token(),{Prefer:"resolution=merge-duplicates,return=minimal"});
+      m.textContent="Sauvegardé ✓ le "+day(Date.now());
+    }else{
+      if(!old){m.textContent="Aucune sauvegarde en ligne pour ce compte.";return}
+      if(!confirm("Récupérer la sauvegarde du "+day(old.updated_at)+" ? Elle remplacera le carnet de ce téléphone.")){m.textContent="Rien n’a changé.";return}
+      const d=JSON.parse(old.data);S=JSON.parse(d.carnet);
+      localStorage.setItem("bigreset2027",d.carnet);if(d.vision)localStorage.setItem(VK,d.vision);
+      location.reload();
+    }
+  }catch(e){m.textContent=e.message}
+  finally{btn.disabled=false}
+}
+document.addEventListener("click",e=>{const b=e.target.closest("#bk-save,#bk-load");if(b)backup(b,b.id==="bk-save")});
+document.addEventListener("DOMContentLoaded",()=>{new MutationObserver(addBackup).observe(app,{childList:true});addBackup()});
 })();
