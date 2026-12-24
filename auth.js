@@ -34,11 +34,15 @@ const VIEWS={
   lost:['Nouveau mot de passe',()=>PH()+CODE("Code de récupération")+PW("Nouveau mot de passe (8 caractères au moins)"),"Changer le mot de passe",()=>link("in","Retour")],
   code:['Mon code d’activation',()=>CODE("Code d’activation"),"Activer",()=>link("in","Utiliser un autre numéro")]};
 let box=null;
+// Masque la vente : partout après l'activation, et sur les écrans des personnes déjà inscrites
+const sales=all=>{const m=box.dataset.mode;for(const el of box.parentNode.children)if(el!==box)el.hidden=all||((m==="in"||m==="lost")&&/FCFA/.test(el.textContent))};
 function show(mode,msg){
   const v=VIEWS[mode];box.dataset.mode=mode;
   box.innerHTML='<h2>'+v[0]+'</h2>'+v[1]()+'<p style="margin:14px 0 0;text-align:center"><button class="btn" id="a-go">'+v[2]+'</button></p><p class="hint" id="a-msg" role="alert">'+(msg||"")+'</p>'+v[3]();
+  sales(false);
 }
 function recovery(code){
+  sales(true);window.scrollTo(0,0);
   box.innerHTML='<h2>Note ce code maintenant</h2><p class="hint">C’est le seul moyen de retrouver ton compte si tu oublies ton mot de passe. Fais une capture d’écran.</p><p style="font:700 20px monospace;text-align:center;overflow-wrap:anywhere">'+esc(code)+'</p><p style="text-align:center"><button class="btn" id="a-ok">Je l’ai noté</button></p>';
   box.querySelector("#a-ok").onclick=()=>{set(RK,null);enter()};
 }
