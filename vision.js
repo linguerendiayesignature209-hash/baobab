@@ -138,7 +138,7 @@ window.BaobabVisionBoard = (() => {
   function card(g) {
     const p = pct(g.steps), done = g.steps.length && p === 100;
     return `<article class="bvb-card ${done ? 'bvb-done' : ''} ${pop === g.id ? 'bvb-pop' : ''}" data-g="${g.id}">
-      <div class="bvb-cover">${g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<img src="${ART[Math.max(0, CATS.indexOf(g.category))]}" alt="">`}</div>
+      <div class="bvb-cover${g.cover ? ' bvb-photo' : ''}">${g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<img src="${ART[Math.max(0, CATS.indexOf(g.category))]}" alt="">`}</div>
       <div class="bvb-body"><img src="etape${p >= 100 ? 4 : p >= 60 ? 3 : p >= 30 ? 2 : 1}.jpg" alt="Mon baobab" style="float:right;width:56px;height:68px;object-fit:cover;border-radius:28px 28px 8px 8px;margin-left:10px"><h3>${esc(g.title)}</h3><div class="bvb-cat">${esc(g.category)}</div>
       <div class="bvb-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>
       <p>${done ? '✦ Objectif accompli. Savoure.' : g.steps.length ? p + ' % accompli' : 'Ajoute ta première étape.'}</p>

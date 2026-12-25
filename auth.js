@@ -301,4 +301,46 @@ document.addEventListener("change",e=>{
   i.setCustomValidity(ok?"":"Numéro incomplet. Ex. : 77 123 45 67");if(!ok)i.reportValidity();
 });
 document.addEventListener("DOMContentLoaded",()=>{big();document.head.insertAdjacentHTML("beforeend",'<style>summary{font-size:17px!important;letter-spacing:.02em!important;padding:10px 0}</style>');new MutationObserver(comfort).observe(app,{childList:true});comfort()});
+
+const card=(id,h)=>'<div class="card" id="'+id+'">'+h+'</div>';
+function ics(name,events){
+  const body=events.map((e,i)=>["BEGIN:VEVENT","UID:be-"+Date.now()+"-"+i+"@baobab","DTSTAMP:"+new Date().toISOString().replace(/[-:]|\.\d+/g,""),"DTSTART:"+e.start,"DURATION:PT10M","SUMMARY:"+e.title.replace(/[\\;,]/g,"\\$&").replace(/\n/g," "),e.daily?"RRULE:FREQ=DAILY;COUNT=30":null,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Rappel","TRIGGER:-PT"+(e.before||0)+"M","END:VALARM","END:VEVENT"].filter(Boolean).join("\r\n"));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Baobab Elan//FR",...body,"END:VCALENDAR"].join("\r\n")],{type:"text/calendar"}));a.download=name+".ics";a.click();
+}
+const stamp=(d,t)=>d.replace(/-/g,"")+"T"+t.replace(":","")+"00";
+const evs=()=>(S.ui.ev=S.ui.ev||[]);
+const evHtml=()=>'<h2>📅 Mes dates et rendez-vous</h2>'+(evs().map((e,i)=>({e,i})).filter(x=>x.e.d>=today()).sort((a,b)=>(a.e.d+a.e.t).localeCompare(b.e.d+b.e.t)).map(({e,i})=>'<p style="border-bottom:1px solid var(--line);padding-bottom:8px"><b>'+new Date(e.d+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"long"})+(e.t?" · "+esc(e.t):"")+'</b><br>'+esc(e.n)+'<br><button class="btn ghost" data-evics="'+i+'">🔔 Rappel agenda</button> <button class="btn ghost" data-evdel="'+i+'">Supprimer</button></p>').join("")||'<p class="hint">Aucune date à venir.</p>')+'<details><summary>＋ Ajouter</summary><label class="l">Quoi ?</label><input type="text" id="ev-n" placeholder="Ex. : rendez-vous médecin, anniversaire, réunion"><label class="l">Date</label><input type="date" id="ev-d"><label class="l">Heure (facultatif)</label><input type="time" id="ev-t"><p><button class="btn" data-evadd>Enregistrer</button></p><p class="hint" id="ev-m" role="alert"></p></details>';
+const water=()=>((S.ui.eau||{})[today()])||0;
+const waterHtml=()=>'<h2>💧 Mon eau aujourd’hui · '+water()+' verre(s)</h2><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">'+Array.from({length:8},(_,i)=>'<button class="btn'+(i<water()?'':' ghost')+'" data-eau="'+(i+1)+'" aria-label="Verre '+(i+1)+'" style="padding:0;min-height:48px">🥛</button>').join("")+'</div><p class="hint">Bois par petites prises, selon tes besoins et l’avis de ton médecin.</p><p><button class="btn ghost" data-eaurap="1">🔔 Rappel chaque heure</button> <button class="btn ghost" data-eaurap="2">Toutes les 2 h</button></p><p class="hint">Ouvre le fichier téléchargé pour l’ajouter à ton agenda (30 jours, de 8 h à 20 h).</p>';
+const HOW='<details><summary>Comment utiliser ce carnet ?</summary><p><b>Matin :</b> choisis 3 priorités et ton intention.<br><b>Journée :</b> coche tes moments, ton eau et tes habitudes.<br><b>Soir :</b> écris ta leçon et une gratitude.<br><b>Chaque semaine :</b> fais le point dans « Semaine ».<br>Un jour manqué n’est pas grave : reprends simplement.</p></details>';
+const EXEMPLES=[[/n[’']accepte plus/i,"Ex. : « Je n’accepte plus qu’on me parle avec mépris. » « Je n’accepte plus de dire oui quand je pense non. »"],[/m[’']autorise/i,"Ex. : « Je m’autorise à me reposer. » « Je m’autorise à demander de l’aide. »"],[/mes limites|ma limite/i,"Ex. : « Après 21 h, je ne réponds plus aux messages de travail. » « Je prends le temps de réfléchir avant d’accepter. »"]];
+function friends(){
+  const find=re=>[...app.children].find(el=>re.test((el.querySelector("h2")||{}).textContent||""));
+  const pri=find(/Mes 3 priorités/);
+  if(pri&&!app.querySelector("#ev-card")){
+    pri.insertAdjacentHTML("afterend",card("eau-card",waterHtml())+card("ev-card",evHtml()));
+    app.querySelector("#mom-card").insertAdjacentHTML("beforebegin",card("how-card",HOW));
+  }
+  const row=[...app.querySelectorAll("span,div,p,label")].find(x=>!x.children.length&&/^J[’']écris 3 choses/.test(x.textContent.trim()));
+  if(row&&!app.querySelector("[data-c3]"))row.parentNode.insertAdjacentHTML("afterend",(S.ui.c3||["","",""]).map((x,i)=>'<input type="text" data-c3="'+i+'" value="'+esc(x)+'" placeholder="'+(i?'Réussite '+(i+1):'Ex. : j’ai terminé un travail')+'" style="margin-bottom:6px">').join(""));
+  app.querySelectorAll("label,h2,.l").forEach(l=>{
+    if(l.dataset.ex2||l.closest("#help-card,#how-card"))return;l.dataset.ex2=1;
+    const ex=EXEMPLES.find(e=>e[0].test(l.textContent));
+    if(ex&&!(l.parentNode.dataset.exm||"").includes(ex[1].slice(0,20))){l.parentNode.dataset.exm=(l.parentNode.dataset.exm||"")+ex[1];l.insertAdjacentHTML("afterend",'<p class="hint">'+ex[1]+'</p>')}
+  });
+}
+document.addEventListener("input",e=>{const i=e.target.dataset.c3;if(i===undefined)return;(S.ui.c3=S.ui.c3||["","",""])[i]=e.target.value;keepState()});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-eau],[data-eaurap],[data-evadd],[data-evdel],[data-evics]");if(!b)return;
+  const d=b.dataset;
+  if(d.eau){S.ui.eau=S.ui.eau||{};S.ui.eau[today()]=water()===+d.eau?+d.eau-1:+d.eau;keepState();document.getElementById("eau-card").innerHTML=waterHtml();return}
+  if(d.eaurap){const list=[];for(let h=8;h<=20;h+=+d.eaurap)list.push({start:stamp(today(),String(h).padStart(2,"0")+":00"),title:"Boire un verre d’eau 💧",daily:true});return ics("rappels-eau",list)}
+  if(d.evics!==undefined){const v=evs()[d.evics];return ics("rendez-vous",[{start:stamp(v.d,v.t||"09:00"),title:v.n,before:60}])}
+  if(d.evadd!==undefined){const n=document.getElementById("ev-n").value.trim(),dd=document.getElementById("ev-d").value;
+    if(!n||!dd){document.getElementById("ev-m").textContent="Écris le nom et choisis la date.";return}
+    evs().push({n:n,d:dd,t:document.getElementById("ev-t").value})}
+  else evs().splice(+d.evdel,1);
+  keepState();document.getElementById("ev-card").innerHTML=evHtml();
+});
+document.addEventListener("DOMContentLoaded",()=>{new MutationObserver(friends).observe(app,{childList:true});friends()});
 })();
