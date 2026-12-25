@@ -80,6 +80,7 @@ const HELP="https://wa.me/221752099636?text="+encodeURIComponent("Bonjour, j’a
 function presentation(){
   const root=box.parentNode, price=[...root.children].find(el=>el!==box&&/FCFA/.test(el.textContent)); if(!price)return;
   price.id="s-tarifs";
+  price.querySelector("h2").insertAdjacentHTML("afterend",'<p><b>💙 Paiement par Wave</b></p>');
   const card=(id,t,c)=>'<div class="card pres" id="'+id+'"><h2>'+t+'</h2>'+c+'</div>';
   price.insertAdjacentHTML("beforebegin",
     card("s-apercu","Aperçu",'<p>Ton baobab grandit avec tes journées actives.</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px">'+["Jeune pousse","Petit arbre","Grand baobab","Ma forêt"].map((n,i)=>'<div><img src="etape'+(i+1)+'.jpg" alt="" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px"><br>'+n+'</div>').join("")+'</div>')+
