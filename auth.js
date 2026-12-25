@@ -85,14 +85,16 @@ function presentation(){
     card("s-apercu","Aperçu",'<p>Ton baobab grandit avec tes journées actives.</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px">'+["Jeune pousse","Petit arbre","Grand baobab","Ma forêt"].map((n,i)=>'<div><img src="etape'+(i+1)+'.jpg" alt="" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px"><br>'+n+'</div>').join("")+'</div>')+
     card("s-fonctions","Fonctionnalités",'<p>☀️ 3 priorités et une mission chaque jour<br>🔁 Habitudes, semaine et mois<br>📓 Journal et lettre à ton futur toi<br>🌟 Premium : Vision Board, parcours guidés, finances, bilans</p>'));
   box.insertAdjacentHTML("beforebegin",card("s-faq","Questions fréquentes",faqHtml()));
+  box.insertAdjacentHTML("beforebegin",'<div class="card pres" id="s-avis">'+avis()+'</div><div class="pres" id="s-contact">'+contact()+'</div>');
+  root.children[0].insertAdjacentHTML("afterend",'<p class="pres" style="text-align:center"><button class="btn" data-aller="s-tarifs" style="width:100%;min-height:56px">Commencer mon élan</button></p>');
   box.id="s-compte";
-  price.parentNode.querySelector("#s-apercu").insertAdjacentHTML("beforebegin",'<nav class="pres" aria-label="Menu" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 0">'+[["accueil","Accueil"],["apercu","Aperçu"],["fonctions","Fonctions"],["tarifs","Tarifs"],["faq","FAQ"],["compte","Mon compte"]].map(x=>'<button class="btn ghost" data-aller="s-'+x[0]+'" style="flex:none">'+x[1]+'</button>').join("")+'</nav>');
+  price.parentNode.querySelector("#s-apercu").insertAdjacentHTML("beforebegin",'<nav class="pres" aria-label="Menu" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 0">'+[["accueil","Accueil"],["apercu","Aperçu"],["fonctions","Fonctions"],["tarifs","Tarifs"],["faq","FAQ"],["avis","Avis"],["contact","Contact"],["compte","Mon compte"]].map(x=>'<button class="btn ghost" data-aller="s-'+x[0]+'" style="flex:none">'+x[1]+'</button>').join("")+'</nav>');
 }
 function page(id){
   const root=box.parentNode, nav=root.querySelector("nav.pres"), all=[...root.children];
   all.forEach((el,i)=>{if(el===nav)return;
     el.hidden=id==="s-accueil"?!(i<all.indexOf(nav)):!(el.id===id||i===0)});
-  nav.querySelectorAll("button").forEach(b=>{const on=b.dataset.aller===id;b.classList.toggle("ghost",!on);b.setAttribute("aria-current",on?"page":"false")});
+  nav.querySelectorAll("button[data-aller]").forEach(b=>{const on=b.dataset.aller===id;b.classList.toggle("ghost",!on);b.setAttribute("aria-current",on?"page":"false")});
   if(id==="s-accueil"){const t=document.getElementById("s-compte");t.hidden=true}
   window.scrollTo(0,0);
 }
@@ -227,13 +229,13 @@ const MOM=[["🌅","Matin"],["☀️","Midi"],["🌤️","Après-midi"],["🌙",
 const today=()=>new Date().toLocaleDateString("sv-SE");
 function moments(){
   const v=((S.ui.mom||{})[today()])||[];
-  return '<h2>Mes moments · aujourd’hui</h2><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">'+MOM.map((m,i)=>'<button class="btn'+(v[i]?'':' ghost')+'" data-mom="'+i+'" aria-pressed="'+!!v[i]+'" style="min-height:64px">'+m[0]+' '+m[1]+(v[i]?' ✓':'')+'</button>').join("")+'</div><p class="hint">Touche un moment quand tu as pris un instant pour toi.</p>';
+  return '<h2>Mes moments · aujourd’hui</h2><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">'+MOM.map((m,i)=>'<button class="btn'+(v[i]?'':' ghost')+'" data-mom="'+i+'" aria-pressed="'+!!v[i]+'" style="min-height:64px">'+m[0]+' '+m[1]+(v[i]?' ✓':'')+'</button>').join("")+'</div><p class="hint">Touche un moment, puis note en une ligne ce que tu as fait.</p>'+MOM.map((m,i)=>v[i]?'<label class="l">'+m[1]+'</label><input type="text" data-momn="'+i+'" value="'+esc((((S.ui.momN||{})[today()])||[])[i]||"")+'" placeholder="'+["Ex. : prière et un verre d’eau","Ex. : repas sans téléphone","Ex. : 10 minutes de marche","Ex. : merci pour cette journée"][i]+'">':"").join("");
 }
 function extras(){
   const pri=[...app.children].find(el=>/Mes 3 priorités/.test((el.querySelector("h2")||{}).textContent||""));
   if(pri&&!app.querySelector("#mom-card"))pri.insertAdjacentHTML("beforebegin",'<div class="card" id="mom-card">'+moments()+'</div>');
   const title=app.querySelector("[data-back]+b");
-  if(title&&title.textContent==="Aide"&&!app.querySelector("#help-card"))app.insertAdjacentHTML("beforeend",'<div id="help-card"><div class="card"><h2>Questions fréquentes</h2>'+faqHtml()+'</div><div class="card"><h2>Nous contacter</h2><p class="hint">N’envoie jamais ton mot de passe ni ton code REC-.</p><p><a class="btn" style="display:inline-block;text-decoration:none" href="'+HELP+'" target="_blank" rel="noopener">Écrire sur WhatsApp</a></p><p><a href="confidentialite.html">Confidentialité et conditions</a></p></div></div>');
+  if(title&&title.textContent==="Aide"&&!app.querySelector("#help-card"))app.insertAdjacentHTML("beforeend",'<div id="help-card"><div class="card"><h2>Questions fréquentes</h2>'+faqHtml()+'</div><div class="card"><h2>Nous contacter</h2><p class="hint">N’envoie jamais ton mot de passe ni ton code REC-.</p><p><a class="btn" style="display:inline-block;text-decoration:none" href="'+HELP+'" target="_blank" rel="noopener">Écrire sur WhatsApp</a></p><p>E-mail : <a href="mailto:'+MAIL+'">'+MAIL+'</a></p><p><a href="confidentialite.html">Confidentialité et conditions</a></p></div>'+contact()+'</div>');
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-mom]");if(!b)return;
@@ -242,4 +244,34 @@ document.addEventListener("click",e=>{
   document.getElementById("mom-card").innerHTML=moments();
 });
 document.addEventListener("DOMContentLoaded",()=>{new MutationObserver(extras).observe(app,{childList:true});extras()});
+
+const MAIL="linguerendiayesignature209@gmail.com";
+const AVIS=[]; // Ajouter uniquement de vrais avis, avec accord : ["Prénom","Son message"]
+const avis=()=>'<h2>Avis</h2>'+(AVIS.length?AVIS.map(a=>'<p>« '+esc(a[1])+' »<br><b>'+esc(a[0])+'</b></p>').join(""):'<p>Les premiers avis arrivent bientôt. Tu as essayé Baobab Élan ? Raconte-nous.</p>')+'<p><a class="btn ghost" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/221752099636?text='+encodeURIComponent("Bonjour, voici mon avis sur Baobab Élan : ")+'">Donner mon avis</a></p>';
+const contact=()=>'<div class="card"><h2>Écris-nous</h2><label class="l" for="ct-nom">Ton prénom</label><input type="text" id="ct-nom"><label class="l" for="ct-msg">Ta question</label><textarea id="ct-msg" rows="4"></textarea><p><button class="btn" data-ct="wa">Envoyer par WhatsApp</button> <button class="btn ghost" data-ct="mail">Envoyer par e-mail</button></p><p class="hint" id="ct-info" role="alert">Ou écris à '+MAIL+'</p></div>';
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-ct]");if(!b)return;
+  const n=document.getElementById("ct-nom").value.trim(), m=document.getElementById("ct-msg").value.trim();
+  if(!m){document.getElementById("ct-info").textContent="Écris d’abord ta question.";return}
+  const t="Bonjour, "+(n?"je suis "+n+". ":"")+m;
+  if(b.dataset.ct==="wa")window.open("https://wa.me/221752099636?text="+encodeURIComponent(t),"_blank","noopener");
+  else location.href="mailto:"+MAIL+"?subject="+encodeURIComponent("Question Baobab Élan")+"&body="+encodeURIComponent(t);
+});
+const keepState=()=>{try{localStorage.setItem("bigreset2027",JSON.stringify(S))}catch(x){}};
+function polish(){
+  app.querySelectorAll("select").forEach(sel=>{
+    if(sel.dataset.scale||![...sel.options].some(o=>/Pas du tout/.test(o.text)))return;
+    sel.dataset.scale=1;sel.hidden=true;sel.style.display="none";
+    const box_=document.createElement("div");box_.style.cssText="display:grid;grid-template-columns:repeat(6,1fr);gap:6px";
+    [...sel.options].filter(o=>/^\d/.test(o.text)).forEach(o=>{const b=document.createElement("button");b.type="button";b.textContent=parseInt(o.text,10);b.className="btn"+(sel.value===o.value?"":" ghost");b.style.cssText="padding:0;min-height:44px";
+      b.onclick=()=>{sel.value=o.value;[...box_.children].forEach(c=>c.classList.toggle("ghost",c!==b));sel.dispatchEvent(new Event("input",{bubbles:true}));sel.dispatchEvent(new Event("change",{bubbles:true}))};box_.appendChild(b)});
+    const h=document.createElement("p");h.className="hint";h.textContent="0 = pas du tout · 5 = moyennement · 10 = tout le temps";
+    sel.after(box_,h);
+  });
+  app.querySelectorAll("label").forEach(l=>{if(!l.dataset.ex&&/bienveillance une fois/.test(l.textContent)){l.dataset.ex=1;l.insertAdjacentHTML("afterend",'<p class="hint">Exemple : « J’ai fait de mon mieux aujourd’hui, et c’est déjà bien. »</p>')}});
+  if(!app.querySelector("#sp-card")&&app.querySelector("#mom-card")&&S.ui.sp!==0)
+    app.querySelector("#mom-card").insertAdjacentHTML("afterend",'<div class="card" id="sp-card"><h2>Ma prière du jour</h2><p>« Mon Dieu, merci pour ce jour. Guide mes pas, donne-moi la patience et ouvre-moi le bien. »</p></div>');
+}
+document.addEventListener("input",e=>{const i=e.target.dataset.momn;if(i===undefined)return;S.ui.momN=S.ui.momN||{};const d=today();(S.ui.momN[d]=S.ui.momN[d]||["","","",""])[i]=e.target.value;keepState()});
+document.addEventListener("DOMContentLoaded",()=>{new MutationObserver(polish).observe(app,{childList:true});polish()});
 })();
