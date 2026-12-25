@@ -274,4 +274,30 @@ function polish(){
 }
 document.addEventListener("input",e=>{const i=e.target.dataset.momn;if(i===undefined)return;S.ui.momN=S.ui.momN||{};const d=today();(S.ui.momN[d]=S.ui.momN[d]||["","","",""])[i]=e.target.value;keepState()});
 document.addEventListener("DOMContentLoaded",()=>{new MutationObserver(polish).observe(app,{childList:true});polish()});
+
+const big=()=>{document.documentElement.style.zoom=localStorage.getItem("br27_aa")?"1.18":""};
+function toast(t){const d=document.createElement("div");d.setAttribute("role","status");d.textContent=t;d.style.cssText="position:fixed;left:16px;right:16px;bottom:110px;z-index:99;background:#3B1470;color:#FFF8E7;border:2px solid #C9A227;border-radius:16px;padding:14px;text-align:center;font-weight:700";document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}
+const STAGES=["Jeune pousse","Petit arbre","Grand baobab","Ma propre forêt"];
+function comfort(){
+  const title=app.querySelector("[data-back]+b");
+  if(title&&title.textContent==="Mon profil"&&!app.querySelector("#aa-card"))app.querySelector(".card").insertAdjacentHTML("beforebegin",'<div class="card" id="aa-card"><h2>Lecture</h2><button class="btn" id="aa-btn">Aa · Police plus grande / normale</button></div>');
+  const en=[...app.querySelectorAll("label,.l")].find(l=>/mon énergie/i.test(l.textContent));
+  if(en&&!app.querySelector("#en-help"))en.insertAdjacentHTML("afterend",'<p class="hint" id="en-help">1 = très basse · 5 = pleine d’énergie</p>');
+  const card=[...app.querySelectorAll(".card")].find(c=>/mon baobab/i.test((c.querySelector("h2")||{}).textContent||""));
+  if(card){const n=STAGES.findIndex(x=>card.textContent.includes(x)), old=localStorage.getItem("br27_stage");
+    if(n>=0){if(old!==null&&n>+old)toast("Waaw ! Ton baobab a grandi : "+STAGES[n]+" 🌱");localStorage.setItem("br27_stage",n)}}
+}
+document.addEventListener("click",e=>{
+  if(e.target.id==="aa-btn"){localStorage.getItem("br27_aa")?localStorage.removeItem("br27_aa"):localStorage.setItem("br27_aa","1");big();return}
+  const h=[...app.querySelectorAll("h2")].find(x=>/Mes 3 priorités/.test(x.textContent));
+  if(h&&h.closest(".card").contains(e.target))setTimeout(()=>{const t=[...app.querySelectorAll("h2")].find(x=>/Mes 3 priorités/.test(x.textContent));
+    if(t&&/3\/3/.test(t.textContent)&&localStorage.getItem("br27_bravo")!==today()){localStorage.setItem("br27_bravo",today());toast("Bravo ! Tes 3 priorités sont faites 🌟")}},200);
+});
+document.addEventListener("change",e=>{
+  const i=e.target, l=i.previousElementSibling;
+  if(!l||!/numéro de téléphone/i.test(l.textContent)||!app.contains(i)||!i.value.trim())return;
+  const n=i.value.replace(/\D/g,""), ok=/^(221)?7\d{8}$/.test(n)||(i.value.trim()[0]==="+"&&!n.startsWith("221")&&n.length>=10&&n.length<=15);
+  i.setCustomValidity(ok?"":"Numéro incomplet. Ex. : 77 123 45 67");if(!ok)i.reportValidity();
+});
+document.addEventListener("DOMContentLoaded",()=>{big();document.head.insertAdjacentHTML("beforeend",'<style>summary{font-size:17px!important;letter-spacing:.02em!important;padding:10px 0}</style>');new MutationObserver(comfort).observe(app,{childList:true});comfort()});
 })();

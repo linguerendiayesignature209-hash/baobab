@@ -37,6 +37,13 @@ window.BaobabVisionBoard = (() => {
   const EX = [['Prendre soin de ma famille', CATS[0], ['Choisir un moment par semaine avec les enfants', 'Ranger le téléphone pendant ce moment', 'Le faire quatre semaines de suite']],
     ['Développer mon activité', CATS[1], ['Écrire mon offre en une phrase', 'La présenter à 5 personnes', 'Noter ma première commande']],
     ['Mettre de l’argent de côté', CATS[2], ['Fixer un petit montant par semaine', 'Le mettre à part dès réception', 'Faire le point à la fin du mois']]];
+  const svg = (bg, art) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220"><rect width="400" height="220" fill="${bg}"/><circle cx="320" cy="60" r="34" fill="#F2D36B"/><path d="M0 185Q110 145 220 180T400 170V220H0Z" fill="#ffffff22"/><g fill="none" stroke="#FFF8E7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${art}</g></svg>`);
+  const ART = [
+    svg('#4B2378', '<path d="M90 180V110l70-50 70 50v70M140 180v-40h40v40"/><path d="M280 160c-25-18-32-30-32-40a16 16 0 0 1 32-6 16 16 0 0 1 32 6c0 10-7 22-32 40Z"/>'),
+    svg('#1F4E66', '<rect x="100" y="90" width="170" height="90" rx="12"/><path d="M155 90V68h60v22M100 128h170"/>'),
+    svg('#1F5C45', '<ellipse cx="140" cy="100" rx="45" ry="16"/><path d="M95 100v60c0 22 90 22 90 0v-60M95 130c0 22 90 22 90 0M225 175l40-45 25 20 45-60m-30 0h30v30"/>'),
+    svg('#8A3B2E', '<path d="M50 120h70l25-55 40 105 28-65 17 15h90"/>'),
+    svg('#6A2C70', '<path d="M110 175l20-55 100-70 30 40-95 75ZM205 68l30 40M280 150v30M265 165h30M70 70v30M55 85h30"/>')];
   const WORDS = ['Un petit pas fait aujourd’hui vaut mieux qu’un grand pas remis à demain.','Le baobab grandit sans bruit. Toi aussi.','Ce que tu arroses avec constance finit par porter.','Avance à ton rythme, mais reste fidèle à ta direction.','Tu as le droit de recommencer autant de fois qu’il le faut.','Des racines profondes, puis des branches hautes.','Choisis une seule étape et termine-la.','Ta paix compte autant que tes résultats.','Ce qui est écrit clairement devient plus facile à commencer.','Célèbre le chemin parcouru avant de regarder ce qui reste.','La discipline est une douceur que tu offres à la femme ou à l’homme de demain.','Dire non à une distraction, c’est dire oui à ton élan.','Même à l’ombre, les racines travaillent.','Aujourd’hui, fais simple et fais vrai.'];
   let root, S, filter = 'Tous', locked = false, word = 0, fails = 0, wait = 0, pop = null, client = null;
 
@@ -131,8 +138,8 @@ window.BaobabVisionBoard = (() => {
   function card(g) {
     const p = pct(g.steps), done = g.steps.length && p === 100;
     return `<article class="bvb-card ${done ? 'bvb-done' : ''} ${pop === g.id ? 'bvb-pop' : ''}" data-g="${g.id}">
-      <div class="bvb-cover">${g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<img src="etape${p >= 100 ? 4 : p >= 60 ? 3 : p >= 30 ? 2 : 1}.jpg" alt="">`}</div>
-      <div class="bvb-body"><h3>${esc(g.title)}</h3><div class="bvb-cat">${esc(g.category)}</div>
+      <div class="bvb-cover">${g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<img src="${ART[Math.max(0, CATS.indexOf(g.category))]}" alt="">`}</div>
+      <div class="bvb-body"><img src="etape${p >= 100 ? 4 : p >= 60 ? 3 : p >= 30 ? 2 : 1}.jpg" alt="Mon baobab" style="float:right;width:56px;height:68px;object-fit:cover;border-radius:28px 28px 8px 8px;margin-left:10px"><h3>${esc(g.title)}</h3><div class="bvb-cat">${esc(g.category)}</div>
       <div class="bvb-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>
       <p>${done ? '✦ Objectif accompli. Savoure.' : g.steps.length ? p + ' % accompli' : 'Ajoute ta première étape.'}</p>
       ${g.steps.map(s => `<div class="bvb-step" data-s="${s.id}"><label><input type="checkbox" ${s.completed ? 'checked' : ''}><span>${esc(s.label)}</span></label><button class="bvb-x" data-a="delStep" aria-label="Supprimer l’étape ${esc(s.label)}">✕</button></div>`).join('')}
