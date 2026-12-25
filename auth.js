@@ -35,7 +35,7 @@ const VIEWS={
   code:['Mon code d’activation',()=>CODE("Code d’activation"),"Activer",()=>link("in","Utiliser un autre numéro")]};
 let box=null;
 // Masque la vente : partout après l'activation, et sur les écrans des personnes déjà inscrites
-const sales=all=>{const m=box.dataset.mode;for(const el of box.parentNode.children)if(el!==box)el.hidden=all||((m==="in"||m==="lost")&&/FCFA/.test(el.textContent))};
+const sales=all=>{const m=box.dataset.mode;for(const el of box.parentNode.children)if(el!==box)el.hidden=all||((m==="in"||m==="lost")&&(el.matches(".pres")||/FCFA/.test(el.textContent)))};
 function show(mode,msg){
   const v=VIEWS[mode];box.dataset.mode=mode;
   box.innerHTML='<h2>'+v[0]+'</h2>'+v[1]()+'<p style="margin:14px 0 0;text-align:center"><button class="btn" id="a-go">'+v[2]+'</button></p><p class="hint" id="a-msg" role="alert">'+(msg||"")+'</p>'+v[3]();
@@ -74,12 +74,26 @@ async function submit(){
     await finish();
   }catch(e){m.textContent=e.message;b.disabled=false}
 }
+function presentation(){
+  const root=box.parentNode, price=[...root.children].find(el=>el!==box&&/FCFA/.test(el.textContent)); if(!price)return;
+  price.id="s-tarifs";
+  const card=(id,t,c)=>'<div class="card pres" id="'+id+'"><h2>'+t+'</h2>'+c+'</div>';
+  const faq=[["Faut-il internet ?","Oui pour créer le compte et sauvegarder en ligne. Le carnet est prévu pour fonctionner ensuite sans connexion."],["C’est pour qui ?","Pour les femmes et les hommes qui veulent avancer par petits pas."],["Et si je change de téléphone ?","Sauvegarde ton carnet en ligne avant, puis récupère-le avec ton compte."],["Puis-je partager mon code ?","Non : un code active un seul compte."],["Jusqu’à quand ?","L’accès est valable jusqu’au 31 décembre 2027."],["Est-ce une thérapie ?","Non. Baobab Élan ne remplace pas un professionnel de santé."]];
+  price.insertAdjacentHTML("beforebegin",
+    card("s-apercu","Aperçu",'<p>Ton baobab grandit avec tes journées actives.</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px">'+["Jeune pousse","Petit arbre","Grand baobab","Ma forêt"].map((n,i)=>'<div><img src="etape'+(i+1)+'.jpg" alt="" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px"><br>'+n+'</div>').join("")+'</div>')+
+    card("s-fonctions","Fonctionnalités",'<p>☀️ 3 priorités et une mission chaque jour<br>🔁 Habitudes, semaine et mois<br>📓 Journal et lettre à ton futur toi<br>🌟 Premium : Vision Board, parcours guidés, finances, bilans</p>'));
+  box.insertAdjacentHTML("beforebegin",card("s-faq","Questions fréquentes",faq.map(q=>'<details><summary>'+q[0]+'</summary><p>'+q[1]+'</p></details>').join("")));
+  box.id="s-compte";
+  price.parentNode.querySelector("#s-apercu").insertAdjacentHTML("beforebegin",'<nav class="pres" aria-label="Menu" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 0">'+[["apercu","Aperçu"],["fonctions","Fonctions"],["tarifs","Tarifs"],["faq","FAQ"],["compte","Mon compte"]].map(x=>'<button class="btn ghost" data-aller="s-'+x[0]+'" style="flex:none">'+x[1]+'</button>').join("")+'</nav>');
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-aller]");if(b)document.getElementById(b.dataset.aller).scrollIntoView({behavior:"smooth"})});
 function screen_(){
   gate();                       // garde l'écran de vente (prix, boutons WhatsApp)
   box=document.getElementById("kc").closest(".card");
   const had=get("br27_plan");PLAN=null;
   box.onclick=e=>{const t=e.target.closest("[data-am]");if(t)show(t.dataset.am);else if(e.target.id==="a-go")submit()};
   box.onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")submit()};
+  presentation();
   show("new",had?"Ton carnet est toujours là. Crée ton compte avec ton code.":"");
 }
 window.baBoot=()=>{
