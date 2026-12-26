@@ -110,17 +110,26 @@ window.BaobabVisionBoard = (() => {
     const x = c.getContext('2d'); x.fillStyle = '#FAF7F2'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
     return c.toDataURL('image/jpeg', .72);
   }
+  const isGal = u => /choix-\d\d\.jpg$/.test(u);
+  const pick = (e => {
+    const b = e.target.closest('[data-gal]'); if (!b) return;
+    const form = b.closest('form');
+    form.querySelectorAll('[data-gal]').forEach(x => { x.style.borderColor = x === b ? '#C9A227' : 'transparent'; x.setAttribute('aria-pressed', x === b); });
+    form.querySelector('[name=gal]').value = b.dataset.gal;
+  });
   async function editGoal(g) {
     const v = await ask(g ? 'Modifier l’objectif' : 'Nouvel objectif',
       `<label>Mon objectif<input name="title" maxlength="90" required value="${esc(g?.title || '')}"></label>
        <label>Domaine<select name="category">${CATS.map(c => `<option ${c === (g?.category || filter) ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
        <label>Image depuis le téléphone<input name="file" type="file" accept="image/*"></label>
-       <label>Ou adresse de l’image (https)<input name="url" type="url" value="${esc(g?.cover?.startsWith('http') ? g.cover : '')}"></label>
+       <label>Ou adresse de l’image (https)<input name="url" type="url" value="${esc(g?.cover?.startsWith('http') && !isGal(g.cover) ? g.cover : '')}"></label>
+       <details><summary>Ou choisir une image proposée</summary><input type="hidden" name="gal"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">${Array.from({ length: 14 }, (_, i) => `<button type="button" data-gal="choix-${String(i + 1).padStart(2, '0')}.jpg" aria-label="Image ${i + 1}" aria-pressed="false" style="padding:0;border-radius:12px;overflow:hidden;aspect-ratio:1;border:3px solid transparent"><img src="choix-${String(i + 1).padStart(2, '0')}.jpg" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div></details>
        ${g?.cover ? '<label>Image actuelle<select name="keep"><option value="1">La garder</option><option value="">La retirer</option></select></label>' : ''}`);
     if (!v) return;
     let cover = g?.cover || '';
-    if (v.keep === '' || (cover.startsWith('http') && !v.url)) cover = '';
+    if (v.keep === '' || (cover.startsWith('http') && !isGal(cover) && !v.url)) cover = '';
     if (v.url) cover = okImg(v.url);
+    if (v.gal) cover = new URL(v.gal, location.href).href;
     if (v.file) try { cover = await shrink(v.file); } catch { toast('Image illisible. Essaie un JPG ou un PNG.'); }
     const data = { title: v.title || 'Sans titre', category: v.category, cover, updated_at: now() };
     const before = JSON.stringify(S);
@@ -284,6 +293,7 @@ window.BaobabVisionBoard = (() => {
     word = Math.floor(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5) % WORDS.length;
     $('.bvb-word p').textContent = WORDS[word];
     root.addEventListener('click', act);
+    root.addEventListener('click', pick);
     root.addEventListener('change', change);
     root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.bvb-add input')) e.target.nextElementSibling.click(); });
     render();
