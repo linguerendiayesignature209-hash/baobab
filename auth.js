@@ -117,7 +117,7 @@ function screen_(){
   presentation();
   const wait=get(SK)&&!had;
   show(wait?"code":"new",had?"Ton carnet est toujours là. Crée ton compte.":"");
-  if(box.parentNode.querySelector("nav.pres"))page(had||wait?"s-compte":"s-accueil");
+  if(box.parentNode.querySelector("nav.pres"))page(had||wait?"s-compte":"s-accueil");setTimeout(()=>{welcome();page(had||wait?"s-compte":"s-accueil")},0);
 }
 window.baBoot=()=>{
   const ok=get("br27_plan")&&(get(SK)&&!get(RK)||!navigator.onLine);
@@ -443,4 +443,21 @@ function hub(){
   else if(t&&/souhaits/i.test(t.textContent))t.parentNode.insertAdjacentHTML("afterend",hubHtml());
 }
 document.addEventListener("DOMContentLoaded",()=>{new MutationObserver(hub).observe(app,{childList:true});hub()});
+
+// ===== Premier écran clair et petites victoires =====
+function welcome(){
+  if(!app)return;
+  const nav=app.querySelector("nav.pres");if(!nav||app.querySelector("#w-title"))return;
+  app.children[0].insertAdjacentHTML("afterend",'<div class="pres" id="w-title" style="text-align:center;margin:8px 4px 20px"><p style="font-size:27px;line-height:1.3;font-weight:700;margin:0 0 10px">Tes objectifs 2027,<br>un petit pas par jour.</p><p style="margin:0;line-height:1.6">Tu démarres avec motivation, puis le quotidien prend le dessus ? Baobab Élan t’aide à rester régulier(ère).</p></div>');
+  const img=[...app.querySelectorAll("img")].find(x=>/baobab-hero/.test(x.src)&&!x.closest("header"));
+  if(img){const box_=img.parentNode===app?img:img.parentNode;box_.style.cssText+=";max-height:190px;overflow:hidden;margin:20px 0";img.style.cssText+=";max-height:190px;object-fit:cover"}
+  nav.insertAdjacentHTML("beforebegin",'<div class="card pres" id="w-demo" style="text-align:center;margin:24px 0"><h2>Essaie : ton petit pas d’aujourd’hui</h2><div style="display:grid;gap:12px">'+["💧 Boire un verre d’eau","🙏 Dire merci pour une chose","✍️ Choisir ma priorité"].map(t=>'<button class="btn ghost" data-win>'+t+'</button>').join("")+'</div><p id="w-ok" role="status" style="line-height:1.6"></p></div>');
+}
+document.addEventListener("click",e=>{
+  const d=e.target.closest("[data-win]");
+  if(d){d.classList.remove("ghost");document.getElementById("w-ok").innerHTML='<b>Bravo 🌱 Première petite victoire !</b><br>Fais-le maintenant, puis garde le rythme avec ton carnet.<br><button class="btn" data-porte="new" style="margin-top:12px">Créer mon compte</button>';return}
+  const b=e.target.closest("[data-mom],[data-eau],[data-p30],.chk");
+  if(b)setTimeout(()=>{const x=b.isConnected?b:null;if(!x||/✓/.test(x.textContent)||x.classList.contains("on")||x.dataset.eau)toast(["Bravo, un pas de plus 🌱","Bien joué ! Ton élan grandit.","Petite victoire, grande régularité ✨"][Math.floor(Date.now()/1000)%3])},150);
+});
+document.addEventListener("DOMContentLoaded",()=>{document.head.insertAdjacentHTML("beforeend",'<style>.btn[data-porte="new"]{background:#E5B72E!important;border-color:#E5B72E!important;color:#1D0B38!important;font-size:18px;font-weight:700;box-shadow:0 6px 18px #3B147040}.btn[data-porte="in"]{border-width:2px}#app .card{margin-bottom:20px;line-height:1.6}</style>');const run_=()=>{if(app.querySelector("nav.pres"))welcome()};new MutationObserver(run_).observe(app,{childList:true,subtree:true});setTimeout(run_,0)});
 })();
