@@ -28,14 +28,16 @@ function enter(){document.getElementById("tabs").style.display="";if(hasPin())lo
 const inp=(id,l,type,extra)=>'<label class="l" for="'+id+'">'+l+'</label><input type="'+type+'" id="'+id+'" '+(extra||"")+' style="width:100%;min-height:48px;font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px">';
 const PH=()=>inp("a-tel","Numéro de téléphone","tel",'autocomplete="tel"'), PW=l=>inp("a-pw",l,"password",'autocomplete="current-password"'), CODE=l=>inp("a-code",l,"text",'autocapitalize="characters" autocomplete="off"');
 const link=(m,t)=>'<p style="text-align:center"><button class="btn ghost" data-am="'+m+'">'+t+'</button></p>';
+const myPhone=()=>(JSON.parse(get(SK)||"{}")).p||"";
+const plans=()=>'<p>Ton compte : <b>+'+myPhone()+'</b><br><span class="hint">Numéro faux ? Touche « Utiliser un autre numéro ».</span></p>'+[["Essentiel","3 000","Priorités, habitudes, journal, semaine et mois"],["Premium","5 000","Tout l’Essentiel + Vision Board, parcours, finances"]].map(p=>'<p style="border:2px solid var(--gold);border-radius:16px;padding:12px;text-align:center"><b>'+p[0]+' · '+p[1]+' FCFA</b><br><span class="hint">'+p[2]+'</span><br><a class="btn" style="display:inline-block;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/221752099636?text='+encodeURIComponent("Bonjour, je choisis la formule "+p[0]+" de Baobab Élan. Mon numéro de compte : +"+myPhone())+'">Choisir '+p[0]+'</a></p>').join("")+'<p class="hint" style="text-align:center">💙 Paiement par Wave. Paiement unique, accès jusqu’au 31 décembre 2027.</p>';
 const VIEWS={
-  new:['Créer mon compte',()=>PH()+inp("a-tel2","Retape ton numéro","tel")+PW("Mot de passe (8 caractères au moins)")+CODE("Code d’activation"),"Activer mon accès",()=>link("in","J’ai un compte")],
+  new:['Créer mon compte',()=>PH()+PW("Mot de passe (8 caractères au moins)")+inp("a-pw2","Écris encore ton mot de passe","password",'autocomplete="new-password"'),"Créer mon compte",()=>link("in","J’ai un compte")],
   in:['Me connecter',()=>PH()+PW("Mot de passe"),"Me connecter",()=>link("new","Créer mon compte")+link("lost","Mot de passe oublié")],
   lost:['Nouveau mot de passe',()=>PH()+'<p class="hint">Code REC- perdu ? Écris-nous sur WhatsApp <b>depuis le numéro de ton compte</b> : nous t’envoyons un mot de passe provisoire.</p>'+CODE("Code de récupération")+PW("Nouveau mot de passe (8 caractères au moins)"),"Changer le mot de passe",()=>link("in","Retour")],
-  code:['Mon code d’activation',()=>CODE("Code d’activation"),"Activer",()=>link("in","Utiliser un autre numéro")]};
+  code:['Choisis ta formule',()=>plans()+CODE("Tu as reçu ton code ? Écris-le ici"),"Activer mon accès",()=>link("in","Utiliser un autre numéro")]};
 let box=null;
 // Masque la vente : partout après l'activation, et sur les écrans des personnes déjà inscrites
-const sales=all=>{const m=box.dataset.mode;for(const el of box.parentNode.children)if(el!==box)el.hidden=all||((m==="in"||m==="lost")&&(el.matches(".pres")||/FCFA/.test(el.textContent)))};
+const sales=all=>{const m=box.dataset.mode;for(const el of box.parentNode.children)if(el!==box)el.hidden=all||((m==="in"||m==="lost"||m==="code")&&(el.matches(".pres")||/FCFA/.test(el.textContent)))};
 function show(mode,msg){
   const v=VIEWS[mode];box.dataset.mode=mode;
   box.innerHTML='<h2>'+v[0]+'</h2>'+v[1]()+'<p style="margin:14px 0 0;text-align:center"><button class="btn" id="a-go">'+v[2]+'</button></p><p class="hint" id="a-msg" role="alert">'+(msg||"")+'</p>'+v[3]()+'<p style="text-align:center"><a href="'+HELP+'" target="_blank" rel="noopener">Besoin d’aide ? WhatsApp</a></p>';
@@ -68,10 +70,9 @@ async function submit(){
       set(RK,null);return show("in","Mot de passe changé. Connecte-toi.");
     }
     if(mode==="new"){
-      if(phoneOf(val("a-tel2"))!==phone)throw Error("Les deux numéros sont différents. Vérifie ton numéro.");
-      if(!val("a-code").trim())throw Error("Saisis ton code d’activation.");
+      if(val("a-pw2")!==pw)throw Error("Les deux mots de passe sont différents.");
       const d=await call("/auth/v1/signup",{email:email(phone),password:pw});keep(d,phone);set(RK,null);
-      try{grant(await redeem(val("a-code")))}catch(e){return show("code",esc(e.message))}
+      return show("code","Compte créé ✓ Choisis ta formule.");
     }else{
       keep(await call("/auth/v1/token?grant_type=password",{email:email(phone),password:pw}),phone);set(RK,null);
       const rows=await call("/rest/v1/profiles?select=plan",null,tok);
@@ -94,7 +95,7 @@ function presentation(){
     card("s-fonctions","Fonctionnalités",'<p>☀️ 3 priorités et une mission chaque jour<br>🔁 Habitudes, semaine et mois<br>📓 Journal et lettre à ton futur toi<br>🌟 Premium : Vision Board, parcours guidés, finances, bilans</p>'));
   box.insertAdjacentHTML("beforebegin",card("s-faq","Questions fréquentes",faqHtml()));
   box.insertAdjacentHTML("beforebegin",'<div class="card pres" id="s-avis">'+avis()+'</div><div class="pres" id="s-contact">'+contact()+'</div>');
-  root.children[0].insertAdjacentHTML("afterend",'<p class="pres" style="text-align:center"><button class="btn" data-aller="s-tarifs" style="width:100%;min-height:56px">Commencer mon élan</button></p>');
+  root.children[0].insertAdjacentHTML("afterend",'<p class="pres" style="text-align:center"><button class="btn" data-porte="new" style="width:100%;min-height:56px">Je n’ai pas de compte</button><br><br><button class="btn ghost" data-porte="in" style="width:100%;min-height:56px">J’ai un compte</button></p>');
   box.id="s-compte";
   price.parentNode.querySelector("#s-apercu").insertAdjacentHTML("beforebegin",'<nav class="pres" aria-label="Menu" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 0">'+[["accueil","Accueil"],["apercu","Aperçu"],["fonctions","Fonctions"],["tarifs","Tarifs"],["faq","FAQ"],["avis","Avis"],["contact","Contact"],["compte","Mon compte"]].map(x=>'<button class="btn ghost" data-aller="s-'+x[0]+'" style="flex:none">'+x[1]+'</button>').join("")+'</nav>');
 }
@@ -114,8 +115,9 @@ function screen_(){
   box.onclick=e=>{const t=e.target.closest("[data-am]");if(t)show(t.dataset.am);else if(e.target.id==="a-go")submit()};
   box.onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")submit()};
   presentation();
-  show("new",had?"Ton carnet est toujours là. Crée ton compte avec ton code.":"");
-  if(box.parentNode.querySelector("nav.pres"))page(had?"s-compte":"s-accueil");
+  const wait=get(SK)&&!had;
+  show(wait?"code":"new",had?"Ton carnet est toujours là. Crée ton compte.":"");
+  if(box.parentNode.querySelector("nav.pres"))page(had||wait?"s-compte":"s-accueil");
 }
 window.baBoot=()=>{
   const ok=get("br27_plan")&&(get(SK)&&!get(RK)||!navigator.onLine);
@@ -381,4 +383,64 @@ document.addEventListener("click",async e=>{
   }catch(x){m.textContent=x.message}
 });
 document.addEventListener("DOMContentLoaded",()=>{document.head.insertAdjacentHTML("beforeend",'<style>#app input,#app textarea,#app select{box-sizing:border-box!important;max-width:100%!important}</style>');new MutationObserver(account).observe(app,{childList:true});account()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-porte]");if(!b)return;page("s-compte");show(b.dataset.porte)});
+
+const AFF={"Gratitude":["Je remercie Dieu pour tout ce que j’ai dans ma vie.","Je vois la beauté autour de moi et en moi."],"Confiance":["Je fais de mon mieux, et c’est déjà beaucoup.","Je parle avec confiance et calmement.","Je m’accepte comme je suis, et je grandis chaque jour."],"Réussite":["J’avance même doucement, sans abandonner.","Je suis engagé(e) à réussir dans chaque domaine de ma vie."],"Entreprise":["Mon travail grandit pas à pas, avec honnêteté.","Je prends de bonnes décisions pour faire grandir mon activité."],"Abondance":["J’accueille les bonnes occasions avec reconnaissance.","Je gère ce que je reçois avec sagesse et je sais partager."],"Santé":["Je prends soin de mon corps chaque jour.","Je me repose sans culpabiliser."],"Famille":["Je protège la paix dans ma famille.","Je suis présent(e) pour les personnes que j’aime."],"Décisions":["Je réfléchis calmement avant de décider.","Je sais dire non quand il le faut."]};
+const MIS=[["but","Mon but","La vie que je veux construire","#F9DCD3"],["vision","Ma vision","Moi, ma famille et mon travail dans quelques années","#D6E8FA"],["obj","Mes objectifs","Mes objectifs avec une date","#FBEBC2"]];
+let cat="Gratitude", editing=null, run=0;
+const big_='style="width:100%;min-height:56px"';
+const head=t=>'<p><button class="btn ghost" data-mw="hub">‹ Retour</button> <b>'+t+'</b></p>';
+const hubHtml=()=>'<div class="card" id="mo-hub"><h2>✨ Mes souhaits et ma vision</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+[["vbopen","🌅","Mon vision board",1],["mission","🧭","Ma mission de vie",1],["aff","💬","Mes affirmations"],["calm","🌿","Moment de calme"]].map(c=>'<button class="btn ghost" '+(c[0]==="vbopen"?'id="vbopen"':'data-mw="'+c[0]+'"')+' style="min-height:96px;border-radius:18px"><span style="font-size:28px">'+c[1]+'</span><br>'+c[2]+(c[3]&&PLAN==="ess"?' 🔒':'')+'</button>').join("")+'</div></div>';
+const show_=(h)=>{run++;app.innerHTML=h;window.scrollTo(0,0)};
+const mis=()=>(S.ui.mission=S.ui.mission||{but:"",vision:"",obj:""});
+function mission(){
+  show_(head("Ma mission de vie")+MIS.map(m=>'<div class="card" style="background:'+m[3]+';color:#241040"><h2 style="color:#241040">'+m[1]+' <button class="btn ghost" data-mw="edit" data-mk="'+m[0]+'" aria-label="Modifier '+m[1]+'" style="float:right;background:#fff">✏️</button></h2><p><i>'+m[2]+'</i></p>'+(editing===m[0]?'<textarea id="mo-txt" rows="5" style="width:100%" placeholder="'+(m[0]==="obj"?"Ex. : ouvrir ma boutique avant le 30 juin 2027":"Écris avec tes mots")+'">'+esc(mis()[m[0]])+'</textarea>'+(m[0]==="obj"?'<label class="l">Ajouter une date</label><input type="date" id="mo-date">':'')+'<p><button class="btn" data-mw="save">Enregistrer</button></p>':'<p style="white-space:pre-wrap">'+esc(mis()[m[0]]||"Touche le crayon pour écrire.")+'</p>')+'</div>').join(""));
+}
+const mine=()=>(S.ui.affs=S.ui.affs||[]);
+function affirm(){
+  const own=mine().map((x,i)=>({x,i})).filter(o=>o.x.c===cat), e=editing!==null&&editing!==undefined&&typeof editing==="number"?mine()[editing]:null;
+  show_(head("Mes affirmations")+'<div style="display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px">'+Object.keys(AFF).map(c=>'<button class="btn'+(c===cat?'':' ghost')+'" data-mw="cat" data-mk="'+c+'" style="flex:none">'+c+'</button>').join("")+'</div>'+AFF[cat].map(t=>'<div class="card"><p>'+t+'</p></div>').join("")+own.map(o=>'<div class="card"><p>'+esc(o.x.t)+'</p><button class="btn ghost" data-mw="affedit" data-mk="'+o.i+'">✏️ Modifier</button> <button class="btn ghost" data-mw="affdel" data-mk="'+o.i+'">Supprimer</button></div>').join("")+(editing!==null?'<div class="card"><label class="l">Mon affirmation</label><textarea id="mo-txt" rows="3" style="width:100%">'+esc(e?e.t:"")+'</textarea><label class="l">Catégorie</label><select id="mo-cat">'+Object.keys(AFF).map(c=>'<option'+(c===(e?e.c:cat)?' selected':'')+'>'+c+'</option>').join("")+'</select><p><button class="btn" data-mw="affsave">Enregistrer</button></p></div>':'')+'<p><button class="btn" data-mw="affnew" '+big_+'>+ Ajouter la mienne</button></p>');
+}
+function calm(){
+  show_(head("Moment de calme")+'<div class="card" style="text-align:center"><div style="height:240px;display:grid;place-items:center"><div id="mo-circle" style="width:200px;height:200px;border-radius:50%;background:radial-gradient(#C9A227,#3B1470);transform:scale(.5)"></div></div><h2 id="mo-word" aria-live="polite">Choisis une durée</h2><p id="mo-left" class="hint"></p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">'+[1,3,5,10].map(n=>'<button class="btn ghost" data-mw="go" data-mk="'+n+'">'+n+' minute'+(n>1?'s':'')+'</button>').join("")+'</div><p><label><input type="checkbox" id="mo-hold" checked> Avec « retiens »</label></p><button class="btn" data-mw="calm">Arrêter</button><p class="hint">Respire sans forcer. Arrête si tu ne te sens pas bien.</p></div>');
+}
+function breathe(min){
+  const id=++run, end=Date.now()+min*60000, q=s=>document.getElementById(s);let i=0;
+  (function step(){
+    if(id!==run||!q("mo-circle"))return;
+    const left=Math.max(0,Math.round((end-Date.now())/1000));
+    if(!left){q("mo-word").textContent="C’est terminé. Bravo 🌿";q("mo-left").textContent="";return}
+    const ph=[["Inspire",4,1],["Retiens",4,1],["Expire",6,.5]].filter(p=>p[0]!=="Retiens"||q("mo-hold").checked), p=ph[i++%ph.length];
+    q("mo-word").textContent=p[0];q("mo-left").textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
+    q("mo-circle").style.transition="transform "+p[1]+"s ease-in-out";q("mo-circle").style.transform="scale("+p[2]+")";
+    setTimeout(step,p[1]*1000);
+  })();
+}
+document.addEventListener("click",e=>{
+  if(PLAN==="ess"&&e.target.closest("#vbopen,[data-mw=mission]")){e.preventDefault();e.stopImmediatePropagation();alert("Réservé à la formule Premium.");return}
+},true);
+document.addEventListener("click",e=>{
+  if(e.target.closest("#mo-go")){show_(hubHtml()+'<p><button class="btn ghost" data-mw="back">‹ Retour</button></p>');return}
+  const b=e.target.closest("[data-mw]");if(!b)return;const a=b.dataset.mw,k=b.dataset.mk,val=id=>document.getElementById(id).value.trim();
+  if(a==="back")return render();
+  if(a==="hub"){editing=null;show_(hubHtml()+'<p><button class="btn ghost" data-mw="back">‹ Retour</button></p>')}
+  else if(a==="mission"){editing=null;mission()}
+  else if(a==="edit"){editing=k;mission()}
+  else if(a==="save"){const d=document.getElementById("mo-date");mis()[editing]=val("mo-txt")+(d&&d.value?" · avant le "+new Date(d.value+"T12:00").toLocaleDateString("fr-FR"):"");editing=null;keepState();mission()}
+  else if(a==="aff"){editing=null;affirm()}
+  else if(a==="cat"){cat=k;editing=null;affirm()}
+  else if(a==="affnew"){editing="new";affirm()}
+  else if(a==="affedit"){editing=+k;affirm()}
+  else if(a==="affdel"){if(confirm("Supprimer cette affirmation ?")){mine().splice(+k,1);editing=null;keepState();affirm()}}
+  else if(a==="affsave"){const t=val("mo-txt");if(!t)return;const o={c:val("mo-cat"),t};typeof editing==="number"?mine()[editing]=o:mine().push(o);cat=o.c;editing=null;keepState();affirm()}
+  else if(a==="calm")calm();
+  else if(a==="go")breathe(+k);
+});
+function hub(){
+  if(app.querySelector("#mo-hub,#mo-go"))return;
+  const t=app.querySelector("[data-back]+b");
+  if(app.querySelector(".mgrid"))app.insertAdjacentHTML("afterbegin",'<p id="mo-go"><button class="btn" '+big_+'>✨ Mes souhaits et ma vision</button></p>');
+  else if(t&&/souhaits/i.test(t.textContent))t.parentNode.insertAdjacentHTML("afterend",hubHtml());
+}
+document.addEventListener("DOMContentLoaded",()=>{new MutationObserver(hub).observe(app,{childList:true});hub()});
 })();

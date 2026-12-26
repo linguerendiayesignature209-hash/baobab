@@ -33,10 +33,11 @@ create policy "steps_own" on public.vision_board_steps for all to authenticated
 
 window.BaobabVisionBoard = (() => {
   const KEY = 'baobab_elan_vision_board_2027', PIN = KEY + '_pin';
-  const CATS = ['Spirituel & Famille','Carrière & Entreprise','Finances','Santé & Énergie','Créativité'];
+  const CATS = ['Famille','Santé','Entreprise','Finances','Spiritualité','Créativité','Carrière'];
+  const OLD = { 'Spirituel & Famille': 'Famille', 'Carrière & Entreprise': 'Entreprise', 'Santé & Énergie': 'Santé' };
   const EX = [['Prendre soin de ma famille', CATS[0], ['Choisir un moment par semaine avec les enfants', 'Ranger le téléphone pendant ce moment', 'Le faire quatre semaines de suite']],
-    ['Développer mon activité', CATS[1], ['Écrire mon offre en une phrase', 'La présenter à 5 personnes', 'Noter ma première commande']],
-    ['Mettre de l’argent de côté', CATS[2], ['Fixer un petit montant par semaine', 'Le mettre à part dès réception', 'Faire le point à la fin du mois']]];
+    ['Développer mon activité', CATS[2], ['Écrire mon offre en une phrase', 'La présenter à 5 personnes', 'Noter ma première commande']],
+    ['Mettre de l’argent de côté', CATS[3], ['Fixer un petit montant par semaine', 'Le mettre à part dès réception', 'Faire le point à la fin du mois']]];
   const svg = (bg, art) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220"><rect width="400" height="220" fill="${bg}"/><circle cx="320" cy="60" r="34" fill="#F2D36B"/><path d="M0 185Q110 145 220 180T400 170V220H0Z" fill="#ffffff22"/><g fill="none" stroke="#FFF8E7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${art}</g></svg>`);
   const ART = [
     svg('#4B2378', '<path d="M90 180V110l70-50 70 50v70M140 180v-40h40v40"/><path d="M280 160c-25-18-32-30-32-40a16 16 0 0 1 32-6 16 16 0 0 1 32 6c0 10-7 22-32 40Z"/>'),
@@ -59,7 +60,7 @@ window.BaobabVisionBoard = (() => {
     if (!d || !Array.isArray(d.goals)) throw Error('format');
     return { theme: d.theme === 'dark' ? 'dark' : 'light',
       deletedGoals: [].concat(d.deletedGoals || []), deletedSteps: [].concat(d.deletedSteps || []),
-      goals: d.goals.map(g => ({ id: okId(g.id), title: String(g.title || 'Sans titre'), category: CATS.includes(g.category) ? g.category : CATS[0], cover: okImg(g.cover), updated_at: g.updated_at || now(),
+      goals: d.goals.map(g => ({ id: okId(g.id), title: String(g.title || 'Sans titre'), category: CATS.includes(g.category) ? g.category : OLD[g.category] || CATS[0], action: String(g.action || ''), cover: okImg(g.cover), updated_at: g.updated_at || now(),
         steps: (g.steps || []).map(s => ({ id: okId(s.id), label: String(s.label || ''), completed: !!s.completed, updated_at: s.updated_at || now() })) })) };
   }
   function save() {
@@ -120,6 +121,7 @@ window.BaobabVisionBoard = (() => {
   async function editGoal(g) {
     const v = await ask(g ? 'Modifier l’objectif' : 'Nouvel objectif',
       `<label>Mon objectif<input name="title" maxlength="90" required value="${esc(g?.title || '')}"></label>
+       <label>Mon action du jour<input name="action" maxlength="120" placeholder="Ex. : appeler un client" value="${esc(g?.action || '')}"></label>
        <label>Domaine<select name="category">${CATS.map(c => `<option ${c === (g?.category || filter) ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
        <label>Image depuis le téléphone<input name="file" type="file" accept="image/*"></label>
        <label>Ou adresse de l’image (https)<input name="url" type="url" value="${esc(g?.cover?.startsWith('http') && !isGal(g.cover) ? g.cover : '')}"></label>
@@ -131,7 +133,7 @@ window.BaobabVisionBoard = (() => {
     if (v.url) cover = okImg(v.url);
     if (v.gal) cover = new URL(v.gal, location.href).href;
     if (v.file) try { cover = await shrink(v.file); } catch { toast('Image illisible. Essaie un JPG ou un PNG.'); }
-    const data = { title: v.title || 'Sans titre', category: v.category, cover, updated_at: now() };
+    const data = { action: v.action || '', title: v.title || 'Sans titre', category: v.category, cover, updated_at: now() };
     const before = JSON.stringify(S);
     if (g) Object.assign(g, data); else S.goals.push({ id: uuid(), steps: [], ...data });
     if (!save()) S = JSON.parse(before);
@@ -147,8 +149,8 @@ window.BaobabVisionBoard = (() => {
   function card(g) {
     const p = pct(g.steps), done = g.steps.length && p === 100;
     return `<article class="bvb-card ${done ? 'bvb-done' : ''} ${pop === g.id ? 'bvb-pop' : ''}" data-g="${g.id}">
-      <div class="bvb-cover${g.cover ? ' bvb-photo' : ''}">${g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<img src="${ART[Math.max(0, CATS.indexOf(g.category))]}" alt="">`}</div>
-      <div class="bvb-body"><img src="etape${p >= 100 ? 4 : p >= 60 ? 3 : p >= 30 ? 2 : 1}.jpg" alt="Mon baobab" style="float:right;width:56px;height:68px;object-fit:cover;border-radius:28px 28px 8px 8px;margin-left:10px"><h3>${esc(g.title)}</h3><div class="bvb-cat">${esc(g.category)}</div>
+      <div class="bvb-cover${g.cover ? ' bvb-photo' : ''}">${g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<img src="${ART[[0, 3, 1, 2, 0, 4, 1][CATS.indexOf(g.category)] || 0]}" alt="">`}</div>
+      <div class="bvb-body"><img src="etape${p >= 100 ? 4 : p >= 60 ? 3 : p >= 30 ? 2 : 1}.jpg" alt="Mon baobab" style="float:right;width:56px;height:68px;object-fit:cover;border-radius:28px 28px 8px 8px;margin-left:10px"><h3>${esc(g.title)}</h3><div class="bvb-cat">${esc(g.category)}</div>${g.action ? `<p><b>Mon action du jour :</b> ${esc(g.action)}</p>` : ''}
       <div class="bvb-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>
       <p>${done ? '✦ Objectif accompli. Savoure.' : g.steps.length ? p + ' % accompli' : 'Ajoute ta première étape.'}</p>
       ${g.steps.map(s => `<div class="bvb-step" data-s="${s.id}"><label><input type="checkbox" ${s.completed ? 'checked' : ''}><span>${esc(s.label)}</span></label><button class="bvb-x" data-a="delStep" aria-label="Supprimer l’étape ${esc(s.label)}">✕</button></div>`).join('')}
@@ -167,7 +169,7 @@ window.BaobabVisionBoard = (() => {
     $('.bvb-board').innerHTML = locked
       ? `<div class="bvb-empty"><h2>Ton tableau est verrouillé</h2><p>Tes rêves restent à l’abri des regards.</p><button class="bvb-main" data-a="unlock">Déverrouiller</button></div>`
       : `<nav class="bvb-filters" aria-label="Domaines">${['Tous', ...CATS].map(c => `<button data-a="filter" data-c="${esc(c)}" aria-pressed="${c === filter}">${esc(c)}</button>`).join('')}</nav>
-         <button class="bvb-main" data-a="new">Ajouter un objectif</button>
+         <button class="bvb-main" data-a="new">+ Ajouter une image</button>
          <div class="bvb-grid">${list.map(card).join('')}</div>
          ${list.length ? '' : `<div class="bvb-empty"><img src="baobab-hero.jpg" alt="" style="width:150px;height:150px;object-fit:cover;border-radius:50%;border:3px solid #C9A227"><h2>Une page à toi</h2><p>Que veux-tu voir grandir en 2027 ?</p>${S.goals.length ? '' : '<p>Commence avec un exemple :</p>' + EX.map((x, i) => `<p><button data-a="ex" data-i="${i}">＋ ${esc(x[0])}</button></p>`).join('')}</div>`}`;
     pop = null;
