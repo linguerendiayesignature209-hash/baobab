@@ -29,9 +29,9 @@ const inp=(id,l,type,extra)=>'<label class="l" for="'+id+'">'+l+'</label><input 
 const PH=()=>inp("a-tel","Numéro de téléphone","tel",'autocomplete="tel"'), PW=l=>inp("a-pw",l,"password",'autocomplete="current-password"'), CODE=l=>inp("a-code",l,"text",'autocapitalize="characters" autocomplete="off"');
 const link=(m,t)=>'<p style="text-align:center"><button class="btn ghost" data-am="'+m+'">'+t+'</button></p>';
 const VIEWS={
-  new:['Créer mon compte',()=>PH()+PW("Mot de passe (8 caractères au moins)")+CODE("Code d’activation"),"Activer mon accès",()=>link("in","J’ai un compte")],
+  new:['Créer mon compte',()=>PH()+inp("a-tel2","Retape ton numéro","tel")+PW("Mot de passe (8 caractères au moins)")+CODE("Code d’activation"),"Activer mon accès",()=>link("in","J’ai un compte")],
   in:['Me connecter',()=>PH()+PW("Mot de passe"),"Me connecter",()=>link("new","Créer mon compte")+link("lost","Mot de passe oublié")],
-  lost:['Nouveau mot de passe',()=>PH()+CODE("Code de récupération")+PW("Nouveau mot de passe (8 caractères au moins)"),"Changer le mot de passe",()=>link("in","Retour")],
+  lost:['Nouveau mot de passe',()=>PH()+'<p class="hint">Code REC- perdu ? Écris-nous sur WhatsApp <b>depuis le numéro de ton compte</b> : nous t’envoyons un mot de passe provisoire.</p>'+CODE("Code de récupération")+PW("Nouveau mot de passe (8 caractères au moins)"),"Changer le mot de passe",()=>link("in","Retour")],
   code:['Mon code d’activation',()=>CODE("Code d’activation"),"Activer",()=>link("in","Utiliser un autre numéro")]};
 let box=null;
 // Masque la vente : partout après l'activation, et sur les écrans des personnes déjà inscrites
@@ -47,6 +47,12 @@ function recovery(code){
   box.querySelector("#a-ok").onclick=()=>{set(RK,null);enter()};
 }
 async function finish(){
+  const ph=(JSON.parse(get(SK)||"{}")).p, st=get("br27_c_"+ph);
+  if(st){const d=JSON.parse(st);for(const k in d)set(k,d[k]);if(d.bigreset2027)S=JSON.parse(d.bigreset2027);set("br27_c_"+ph,null)}
+  else if(!Object.keys(S.days||{}).length){
+    try{const old=await last();
+      if(old&&confirm("Une sauvegarde en ligne existe ("+day(old.updated_at)+"). La récupérer sur cet appareil ?")){const d=JSON.parse(old.data);S=JSON.parse(d.carnet);set("bigreset2027",d.carnet);if(d.vision)set(VK,d.vision)}}catch(e){}
+  }
   const c=await rpc("ensure_recovery");if(c)set(RK,c);
   const pending=get(RK);if(pending)recovery(pending);else enter();
 }
@@ -62,6 +68,7 @@ async function submit(){
       set(RK,null);return show("in","Mot de passe changé. Connecte-toi.");
     }
     if(mode==="new"){
+      if(phoneOf(val("a-tel2"))!==phone)throw Error("Les deux numéros sont différents. Vérifie ton numéro.");
       if(!val("a-code").trim())throw Error("Saisis ton code d’activation.");
       const d=await call("/auth/v1/signup",{email:email(phone),password:pw});keep(d,phone);set(RK,null);
       try{grant(await redeem(val("a-code")))}catch(e){return show("code",esc(e.message))}
@@ -137,7 +144,7 @@ async function addButton(){
     app.insertAdjacentHTML("afterbegin",'<p><button class="btn" id="own-btn" style="width:100%">👑 Espace propriétaire</button></p>');
 }
 function panel(){
-  app.innerHTML='<p><button class="btn ghost" id="own-back">‹ Retour</button></p><div class="card"><h2>Créer un code</h2><label class="l">Formule</label><select id="own-plan" '+field+'><option value="ess">Essentiel · 3 000 FCFA</option><option value="pre">Premium · 5 000 FCFA</option></select><label class="l">Nom de la cliente</label><input type="text" id="own-name" '+field+'><label class="l">Son numéro WhatsApp</label><input type="tel" id="own-tel" '+field+'><p><button class="btn" id="own-new">Créer le code</button></p><p class="hint" id="own-msg" role="alert"></p><div id="own-out"></div></div><div class="card"><h2>Codes pour Chariow</h2><p class="hint">50 codes de la formule choisie en haut. Copie-les tout de suite : ils ne seront plus affichés.</p><p><button class="btn" id="own-lot">Créer 50 codes</button></p><p class="hint" id="lot-msg" role="alert"></p><div id="lot-out"></div></div><div class="card"><h2>Fichier pour Chariow</h2><p class="hint">Colle ta note avec les codes d’une seule formule. Rien n’est envoyé sur internet.</p><textarea id="txt-in" rows="6" '+field+'></textarea><p><button class="btn" id="txt-go">Télécharger le fichier .txt</button></p><p class="hint" id="txt-msg" role="alert"></p></div><div class="card"><h2>Suivi des codes</h2><div id="own-list"><p class="hint">Chargement…</p></div></div>';
+  app.innerHTML='<p><button class="btn ghost" id="own-back">‹ Retour</button></p><div class="card"><h2>Créer un code</h2><label class="l">Formule</label><select id="own-plan" '+field+'><option value="ess">Essentiel · 3 000 FCFA</option><option value="pre">Premium · 5 000 FCFA</option></select><label class="l">Nom de la cliente</label><input type="text" id="own-name" '+field+'><label class="l">Son numéro WhatsApp</label><input type="tel" id="own-tel" '+field+'><p><button class="btn" id="own-new">Créer le code</button></p><p class="hint" id="own-msg" role="alert"></p><div id="own-out"></div></div><div class="card"><h2>Codes pour Chariow</h2><p class="hint">50 codes de la formule choisie en haut. Copie-les tout de suite : ils ne seront plus affichés.</p><p><button class="btn" id="own-lot">Créer 50 codes</button></p><p class="hint" id="lot-msg" role="alert"></p><div id="lot-out"></div></div><div class="card"><h2>Fichier pour Chariow</h2><p class="hint">Colle ta note avec les codes d’une seule formule. Rien n’est envoyé sur internet.</p><textarea id="txt-in" rows="6" '+field+'></textarea><p><button class="btn" id="txt-go">Télécharger le fichier .txt</button></p><p class="hint" id="txt-msg" role="alert"></p></div><div class="card"><h2>Mot de passe oublié d’une cliente</h2><p class="hint">Seulement si elle t’écrit depuis le numéro de son compte.</p><label class="l" for="rs-tel">Son numéro</label><input type="tel" id="rs-tel" '+field+'><p><button class="btn" id="rs-go">Créer un mot de passe provisoire</button></p><p class="hint" id="rs-msg" role="alert"></p></div><div class="card"><h2>Suivi des codes</h2><div id="own-list"><p class="hint">Chargement…</p></div></div>';
   window.scrollTo(0,0);list();
 }
 async function list(){
@@ -343,4 +350,35 @@ document.addEventListener("click",e=>{
   keepState();document.getElementById("ev-card").innerHTML=evHtml();
 });
 document.addEventListener("DOMContentLoaded",()=>{new MutationObserver(friends).observe(app,{childList:true});friends()});
+
+function account(){
+  const t=app.querySelector("[data-back]+b");
+  if(!t||t.textContent!=="Mon profil"||app.querySelector("#acc-card")||!get(SK))return;
+  app.querySelector(".card").insertAdjacentHTML("beforebegin",'<div class="card" id="acc-card"><h2>Mon compte · '+esc(JSON.parse(get(SK)).p)+'</h2><label class="l" for="acc-pw">Nouveau mot de passe (8 caractères au moins)</label><input type="password" id="acc-pw" autocomplete="new-password"><p><button class="btn" id="acc-save">Changer mon mot de passe</button></p><p><button class="btn ghost" id="acc-rec">Obtenir un nouveau code de récupération</button></p><p><button class="btn ghost" id="acc-out">Changer de compte</button></p><p class="hint" id="acc-msg" role="alert"></p></div>');
+}
+document.addEventListener("click",async e=>{
+  const id=(e.target.closest("button")||{}).id;if(!/^(acc-|rs-go)/.test(id||""))return;
+  const m=document.getElementById(id==="rs-go"?"rs-msg":"acc-msg");
+  try{
+    if(id==="acc-save"){
+      const pw=document.getElementById("acc-pw").value;if(pw.length<8){m.textContent="8 caractères au moins.";return}
+      const r=await fetch(URL_+"/auth/v1/user",{method:"PUT",headers:{apikey:KEY_,"Content-Type":"application/json",Authorization:"Bearer "+await token()},body:JSON.stringify({password:pw})});
+      m.textContent=r.ok?"Mot de passe changé ✓":"Le changement n’a pas réussi. Choisis un autre mot de passe.";
+    }else if(id==="acc-rec"){
+      const c=await rpc("new_recovery");m.innerHTML='Note ce code, l’ancien ne marche plus :<br><b style="font:700 18px monospace;user-select:all">'+esc(c)+'</b>';
+    }else if(id==="acc-out"){
+      if(!confirm("Changer de compte ? Pour retrouver ton carnet sur un autre appareil, sauvegarde-le en ligne avant (page Plus)."))return;
+      const ph=JSON.parse(get(SK)).p, keys=["bigreset2027",VK,"br27_pin","br27_stage"], d={};
+      set("bigreset2027",JSON.stringify(S));keys.forEach(k=>{if(get(k)!==null)d[k]=get(k)});
+      localStorage.setItem("br27_c_"+ph,JSON.stringify(d));
+      clearTimeout(timer);keys.concat([SK,RK,"br27_plan","br27_owner"]).forEach(k=>set(k,null));location.reload();
+    }else{
+      const ph=phoneOf(document.getElementById("rs-tel").value), tmp=await rpc("owner_reset_password",{p_phone:ph});
+      if(!tmp){m.textContent="Aucun compte avec ce numéro.";return}
+      const text="Baobab Élan : ton mot de passe provisoire est "+tmp+"\nConnecte-toi, puis change-le dans Plus > Mon profil.";
+      m.innerHTML='Envoie-le <b>uniquement</b> à ce numéro :<br><a class="btn" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(text)+'">Envoyer par WhatsApp</a>';
+    }
+  }catch(x){m.textContent=x.message}
+});
+document.addEventListener("DOMContentLoaded",()=>{document.head.insertAdjacentHTML("beforeend",'<style>#app input,#app textarea,#app select{box-sizing:border-box!important;max-width:100%!important}</style>');new MutationObserver(account).observe(app,{childList:true});account()});
 })();
