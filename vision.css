@@ -68,3 +68,5 @@
 .bvb-cover.bvb-photo{aspect-ratio:auto!important;height:auto!important;border-radius:0!important;line-height:0}
 .bvb-cover.bvb-photo img{height:auto!important;max-height:none;object-fit:contain!important}
 .bvb-card:has(.bvb-photo){border-radius:18px!important}
+
+.bvb-data{display:none!important}

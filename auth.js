@@ -26,10 +26,25 @@ function grant(plan){PLAN=plan==="ess"?"ess":"pre";set("br27_plan",PLAN)}
 function enter(){document.getElementById("tabs").style.display="";if(hasPin())lock();else render()}
 
 const inp=(id,l,type,extra)=>'<label class="l" for="'+id+'">'+l+'</label><input type="'+type+'" id="'+id+'" '+(extra||"")+' style="width:100%;min-height:48px;font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px">';
-const PH=()=>inp("a-tel","Numéro de téléphone","tel",'autocomplete="tel"'), PW=l=>inp("a-pw",l,"password",'autocomplete="current-password"'), CODE=l=>inp("a-code",l,"text",'autocapitalize="characters" autocomplete="off"');
+const PAYS=[["221","🇸🇳 Sénégal",9,"77 123 45 67"],["225","🇨🇮 Côte d’Ivoire",10,"07 12 34 56 78"],["223","🇲🇱 Mali",8],["224","🇬🇳 Guinée",9],["222","🇲🇷 Mauritanie",8],["220","🇬🇲 Gambie",7],["226","🇧🇫 Burkina Faso",8],["227","🇳🇪 Niger",8],["228","🇹🇬 Togo",8],["229","🇧🇯 Bénin",10],["237","🇨🇲 Cameroun",9],["241","🇬🇦 Gabon",8],["242","🇨🇬 Congo",9],["243","🇨🇩 RD Congo",9],["212","🇲🇦 Maroc",9],["33","🇫🇷 France",9],["32","🇧🇪 Belgique",9],["41","🇨🇭 Suisse",9],["39","🇮🇹 Italie",10],["34","🇪🇸 Espagne",9],["1","🇺🇸🇨🇦 USA / Canada",10],["","🌍 Autre pays",15,"+ indicatif et numéro"]];
+const PH=()=>'<label class="l" for="a-cc">Ton pays</label><select id="a-cc" style="width:100%;min-height:48px;font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px">'+PAYS.map(p=>'<option value="'+p[0]+'">'+p[1]+(p[0]?" (+"+p[0]+")":"")+'</option>').join("")+'</select>'+inp("a-tel","Numéro de téléphone","tel",'autocomplete="tel-national" inputmode="tel" placeholder="77 123 45 67"');
+function phoneFrom(cc,v){
+  let n=v.replace(/\D/g,"");const intl=/^\s*(\+|00)/.test(v);n=n.replace(/^00/,"");
+  if(!cc){if(!intl||n.length<8||n.length>15)throw Error("Écris ton numéro avec + et l’indicatif du pays.");return n}
+  const p=PAYS.find(x=>x[0]===cc), len=p[2];
+  if(intl||n.length>len+1){if(!n.startsWith(cc))throw Error("Ce numéro ne correspond pas au pays choisi.");n=n.slice(cc.length)}
+  if(["33","32","41"].includes(cc))n=n.replace(/^0/,"");
+  const max=cc==="39"?[9,10]:cc==="241"?[8,9]:[len];
+  if(!max.includes(n.length))throw Error("Le numéro doit avoir "+max.join(" ou ")+" chiffres.");
+  if(cc==="221"&&!/^7[05678]/.test(n))throw Error("Un mobile sénégalais commence par 70, 75, 76, 77 ou 78.");
+  if(/^(\d)\1+$/.test(n)||"01234567890".includes(n)||"9876543210".includes(n))throw Error("Ce numéro n’est pas valide. Écris ton vrai numéro.");
+  return cc+n;
+}
+document.addEventListener("change",e=>{if(e.target.id!=="a-cc")return;const p=PAYS.find(x=>x[0]===e.target.value);document.getElementById("a-tel").placeholder=p[3]||(p[2]+" chiffres")});
+const PW=l=>inp("a-pw",l,"password",'autocomplete="current-password"'), CODE=l=>inp("a-code",l,"text",'autocapitalize="characters" autocomplete="off"');
 const link=(m,t)=>'<p style="text-align:center"><button class="btn ghost" data-am="'+m+'">'+t+'</button></p>';
 const myPhone=()=>(JSON.parse(get(SK)||"{}")).p||"";
-const plans=()=>'<p>Ton compte : <b>+'+myPhone()+'</b><br><span class="hint">Numéro faux ? Touche « Utiliser un autre numéro ».</span></p>'+[["Essentiel","3 000","Priorités, habitudes, journal, semaine et mois"],["Premium","5 000","Tout l’Essentiel + Vision Board, parcours, finances"]].map(p=>'<p style="border:2px solid var(--gold);border-radius:16px;padding:12px;text-align:center"><b>'+p[0]+' · '+p[1]+' FCFA</b><br><span class="hint">'+p[2]+'</span><br><a class="btn" style="display:inline-block;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/221752099636?text='+encodeURIComponent("Bonjour, je choisis la formule "+p[0]+" de Baobab Élan. Mon numéro de compte : +"+myPhone())+'">Choisir '+p[0]+'</a></p>').join("")+'<p class="hint" style="text-align:center">💙 Paiement par Wave. Paiement unique, accès jusqu’au 31 décembre 2027.</p>';
+const plans=()=>'<p>Ton compte : <b>+'+myPhone()+'</b><br><span class="hint">Ton code sera envoyé sur WhatsApp à ce numéro uniquement.</span><br><span class="hint">Numéro faux ? Touche « Utiliser un autre numéro ».</span></p>'+[["Essentiel","3 000","Priorités, habitudes, journal, semaine et mois"],["Premium","5 000","Tout l’Essentiel + Vision Board, parcours, finances"]].map(p=>'<p style="border:2px solid var(--gold);border-radius:16px;padding:12px;text-align:center"><b>'+p[0]+' · '+p[1]+' FCFA</b><br><span class="hint">'+p[2]+'</span><br><a class="btn" style="display:inline-block;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/221752099636?text='+encodeURIComponent("Bonjour, je choisis la formule "+p[0]+" de Baobab Élan. Mon numéro de compte : +"+myPhone())+'">Choisir '+p[0]+'</a></p>').join("")+'<p class="hint" style="text-align:center">💙 Paiement par Wave. Paiement unique, accès jusqu’au 31 décembre 2027.</p>';
 const VIEWS={
   new:['Créer mon compte',()=>PH()+PW("Mot de passe (8 caractères au moins)")+inp("a-pw2","Écris encore ton mot de passe","password",'autocomplete="new-password"'),"Créer mon compte",()=>link("in","J’ai un compte")],
   in:['Me connecter',()=>PH()+PW("Mot de passe"),"Me connecter",()=>link("new","Créer mon compte")+link("lost","Mot de passe oublié")],
@@ -63,7 +78,7 @@ async function submit(){
   b.disabled=true;m.textContent="Un instant…";
   try{
     if(mode==="code"){grant(await redeem(val("a-code")));return await finish()}
-    const phone=phoneOf(val("a-tel")), pw=val("a-pw");
+    const phone=phoneFrom(val("a-cc"),val("a-tel")), pw=val("a-pw");
     if(mode!=="in"&&pw.length<8)throw Error("Mot de passe trop court : 8 caractères au moins.");
     if(mode==="lost"){
       if(!await call("/rest/v1/rpc/reset_password",{p_phone:phone,p_code:val("a-code"),p_new:pw}))throw Error("Numéro ou code de récupération incorrect.");
