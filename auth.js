@@ -260,7 +260,7 @@ function extras(){
   const pri=[...app.children].find(el=>/Mes 3 priorités/.test((el.querySelector("h2")||{}).textContent||""));
   if(pri&&!app.querySelector("#mom-card"))pri.insertAdjacentHTML("beforebegin",'<div class="card" id="mom-card">'+moments()+'</div>');
   const title=app.querySelector("[data-back]+b");
-  if(title&&title.textContent==="Aide"&&!app.querySelector("#help-card"))app.insertAdjacentHTML("beforeend",'<div id="help-card"><div class="card"><h2>Questions fréquentes</h2>'+faqHtml()+'</div><div class="card"><h2>Nous contacter</h2><p class="hint">N’envoie jamais ton mot de passe ni ton code REC-.</p><p><a class="btn" style="display:inline-block;text-decoration:none" href="'+HELP+'" target="_blank" rel="noopener">Écrire sur WhatsApp</a></p><p>E-mail : <a href="mailto:'+MAIL+'">'+MAIL+'</a></p><p><a href="confidentialite.html">Confidentialité et conditions</a></p></div>'+contact()+'</div>');
+  if(title&&title.textContent==="Aide"&&!app.querySelector("#help-card"))app.insertAdjacentHTML("beforeend",'<div id="help-card"><div class="card"><h2>Questions fréquentes</h2>'+faqHtml()+'</div>'+contact()+'</div>');
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-mom]");if(!b)return;
@@ -476,4 +476,25 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("DOMContentLoaded",()=>{document.head.insertAdjacentHTML("beforeend",'<style>.btn[data-porte="new"]{background:#E5B72E!important;border-color:#E5B72E!important;color:#1D0B38!important;font-size:18px;font-weight:700;box-shadow:0 6px 18px #3B147040}.btn[data-porte="in"]{border-width:2px}#app .card{margin-bottom:20px;line-height:1.6}</style>');const run_=()=>{if(app.querySelector("nav.pres"))welcome()};new MutationObserver(run_).observe(app,{childList:true,subtree:true});setTimeout(run_,0)});
 document.addEventListener("click",e=>{if(e.target.id!=="aud-save")return;S.ui.audit=document.getElementById("aud-txt").value;keepState();document.getElementById("aud-msg").textContent="Enregistré ✓"});
+
+const ETAPES=[[0,"Jeune pousse"],[7,"Petit arbre"],[30,"Grand baobab"],[90,"Ma propre forêt"]];
+function stepsHtml(){
+  const n=Object.values(S.days||{}).filter(isActive).length;let c=0;while(c<3&&n>=ETAPES[c+1][0])c++;
+  const nx=ETAPES[c+1];
+  return '<p style="text-align:center;margin:0 0 10px"><b>Tu es ici : '+(c+1)+'/4 · '+ETAPES[c][1]+'</b><br>'+(nx?'Encore <b>'+(nx[0]-n)+' journée'+(nx[0]-n>1?'s':'')+'</b> pour : '+nx[1]:'Tu as atteint la dernière étape 🌳')+'</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;line-height:1.3">'+ETAPES.map((e,i)=>'<div style="opacity:'+(i>c?.55:1)+'"><img src="etape'+(i+1)+'.jpg" alt="" style="width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:3px solid '+(i===c?'var(--gold)':'transparent')+'"><b>'+(i<c?'✓ ':(i+1)+'. ')+e[1]+'</b><br><span class="hint" style="font-size:11px">'+(e[0]?e[0]+' jours':'départ')+'</span></div>').join("")+'</div><p class="hint" style="text-align:center">Une journée compte dès que tu écris ou coches quelque chose. Un jour manqué n’efface rien.</p>';
+}
+function tidy(){
+  const tree=app.querySelector(".card.tree");
+  if(tree&&!app.querySelector("#steps-card"))tree.insertAdjacentHTML("afterend",'<div class="card" id="steps-card"><h2>Les 4 étapes de mon baobab</h2>'+stepsHtml()+'</div>');
+  const t=app.querySelector("[data-back]+b");
+  if(t&&/progression/i.test(t.textContent)&&!app.querySelector("#steps-card"))t.parentNode.insertAdjacentHTML("afterend",'<div class="card" id="steps-card"><h2>Les 4 étapes de mon baobab</h2>'+stepsHtml()+'</div>');
+  app.querySelectorAll("#app > h3.mh").forEach((h,i)=>{
+    const g=h.nextElementSibling;if(!g||!g.classList.contains("mgrid"))return;
+    const d=document.createElement("details");d.className="grp";d.open=localStorage.getItem("br27_grp")===h.textContent;
+    d.innerHTML='<summary>'+esc(h.textContent)+' <span class="hint">('+g.children.length+')</span></summary>';
+    d.addEventListener("toggle",()=>{if(d.open)localStorage.setItem("br27_grp",h.textContent)});
+    h.replaceWith(d);d.appendChild(g);
+  });
+}
+document.addEventListener("DOMContentLoaded",()=>{document.head.insertAdjacentHTML("beforeend",'<style>header{padding-top:20px}.grp{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:12px 0;padding:6px 14px}.grp summary{font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}.grp summary::after{content:"▾";margin-left:auto}.grp[open] summary::after{content:"▴"}#acc-pw{width:100%;min-height:52px;font:inherit;font-size:18px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--bg);color:var(--ink)}</style>');new MutationObserver(tidy).observe(app,{childList:true});tidy()});
 })();

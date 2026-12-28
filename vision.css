@@ -70,3 +70,5 @@
 .bvb-card:has(.bvb-photo){border-radius:18px!important}
 
 .bvb-data{display:none!important}
+
+.bvb-root [data-a=pin],.bvb-root [data-a=lock]{display:none!important}
