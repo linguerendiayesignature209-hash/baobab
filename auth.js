@@ -132,7 +132,7 @@ function screen_(){
   presentation();
   const wait=get(SK)&&!had;
   show(wait?"code":"new",had?"Ton carnet est toujours là. Crée ton compte.":"");
-  if(box.parentNode.querySelector("nav.pres"))page(had||wait?"s-compte":"s-accueil");setTimeout(()=>{welcome();page(had||wait?"s-compte":"s-accueil")},0);
+  if(box.parentNode.querySelector("nav.pres"))page(had||wait?"s-compte":"s-accueil");const lp=get("br27_last");if(lp&&!get(SK)){setTimeout(()=>{page("s-compte");show("in");const c=PAYS.find(p=>p[0]&&lp.startsWith(p[0]));if(c){document.getElementById("a-cc").value=c[0];document.getElementById("a-tel").value=lp.slice(c[0].length)}},30)}setTimeout(()=>{welcome();page(had||wait?"s-compte":"s-accueil")},0);
 }
 window.baBoot=()=>{
   const ok=get("br27_plan")&&(get(SK)&&!get(RK)||!navigator.onLine);
@@ -385,7 +385,7 @@ document.addEventListener("click",async e=>{
       const c=await rpc("new_recovery");m.innerHTML='Note ce code, l’ancien ne marche plus :<br><b style="font:700 18px monospace;user-select:all">'+esc(c)+'</b>';
     }else if(id==="acc-out"){
       if(!confirm("Changer de compte ? Pour retrouver ton carnet sur un autre appareil, sauvegarde-le en ligne avant (page Plus)."))return;
-      const ph=JSON.parse(get(SK)).p, keys=["bigreset2027",VK,"br27_pin","br27_stage"], d={};
+      const ph=JSON.parse(get(SK)).p; set("br27_last",ph); const keys=["bigreset2027",VK,"br27_pin","br27_stage"], d={};
       set("bigreset2027",JSON.stringify(S));keys.forEach(k=>{if(get(k)!==null)d[k]=get(k)});
       localStorage.setItem("br27_c_"+ph,JSON.stringify(d));
       clearTimeout(timer);keys.concat([SK,RK,"br27_plan","br27_owner"]).forEach(k=>set(k,null));location.reload();
@@ -481,7 +481,7 @@ const ETAPES=[[0,"Jeune pousse"],[7,"Petit arbre"],[30,"Grand baobab"],[90,"Ma p
 function stepsHtml(){
   const n=Object.values(S.days||{}).filter(isActive).length;let c=0;while(c<3&&n>=ETAPES[c+1][0])c++;
   const nx=ETAPES[c+1];
-  return '<p style="text-align:center;margin:0 0 10px"><b>Tu es ici : '+(c+1)+'/4 · '+ETAPES[c][1]+'</b><br>'+(nx?'Encore <b>'+(nx[0]-n)+' journée'+(nx[0]-n>1?'s':'')+'</b> pour : '+nx[1]:'Tu as atteint la dernière étape 🌳')+'</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;line-height:1.3">'+ETAPES.map((e,i)=>'<div style="opacity:'+(i>c?.55:1)+'"><img src="etape'+(i+1)+'.jpg" alt="" style="width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:3px solid '+(i===c?'var(--gold)':'transparent')+'"><b>'+(i<c?'✓ ':(i+1)+'. ')+e[1]+'</b><br><span class="hint" style="font-size:11px">'+(e[0]?e[0]+' jours':'départ')+'</span></div>').join("")+'</div><p class="hint" style="text-align:center">Une journée compte dès que tu écris ou coches quelque chose. Un jour manqué n’efface rien.</p>';
+  return '<p style="text-align:center;margin:0 0 10px"><b>Tu es ici : '+(c+1)+'/4 · '+ETAPES[c][1]+'</b><br>'+DESC[c]+'<br>'+(nx?'Encore <b>'+(nx[0]-n)+' journée'+(nx[0]-n>1?'s':'')+'</b> pour : '+nx[1]:'Tu as atteint la dernière étape 🌳')+'</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;line-height:1.3">'+ETAPES.map((e,i)=>'<div style="opacity:'+(i>c?.55:1)+'"><img src="etape'+(i+1)+'.jpg" alt="" style="width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:3px solid '+(i===c?'var(--gold)':'transparent')+'"><b>'+(i<c?'✓ ':(i+1)+'. ')+e[1]+'</b><br><span class="hint" style="font-size:11px">'+(e[0]?e[0]+' jours':'départ')+'</span></div>').join("")+'</div><p class="hint" style="text-align:center">Une journée compte dès que tu écris ou coches quelque chose. Un jour manqué n’efface rien.</p>';
 }
 function tidy(){
   const tree=app.querySelector(".card.tree");
@@ -497,4 +497,44 @@ function tidy(){
   });
 }
 document.addEventListener("DOMContentLoaded",()=>{document.head.insertAdjacentHTML("beforeend",'<style>header{padding-top:20px}.grp{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:12px 0;padding:6px 14px}.grp summary{font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}.grp summary::after{content:"▾";margin-left:auto}.grp[open] summary::after{content:"▴"}#acc-pw{width:100%;min-height:52px;font:inherit;font-size:18px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--bg);color:var(--ink)}</style>');new MutationObserver(tidy).observe(app,{childList:true});tidy()});
+
+const DESC=["Clarifier ta vision et poser tes premiers objectifs.","Installer des routines, organiser ton temps, mesurer tes progrès.","Évaluer, corriger ta stratégie, développer tes projets.","Faire le bilan, célébrer, transmettre et préparer 2028."];
+const PQ=["Quel est mon principal objectif cette année ?","Quels domaines de ma vie réclament mon attention ?","Combien de temps par semaine puis-je y consacrer ?","Quel obstacle risque de me ralentir ?","Ma première action cette semaine"];
+const BQ=["Qu’est-ce que j’avais prévu ?","Qu’est-ce que j’ai réellement accompli ?","Qu’est-ce qui m’a aidé ?","Qu’est-ce qui m’a freiné ?","Quelle est ma prochaine décision ?"];
+let tri=Math.floor(new Date().getMonth()/3);
+const P=()=>(S.ui.plan=S.ui.plan||{q:[],b:[{},{},{},{}]});
+const ta=(id,l,v)=>'<label class="l" for="'+id+'">'+l+'</label><textarea id="'+id+'" data-pl="'+id+'" rows="2" style="width:100%">'+esc(v||"")+'</textarea>';
+function planPage(){
+  let goals=[];try{goals=JSON.parse(get(VK)).goals||[]}catch(e){}
+  const st=goals.flatMap(g=>g.steps||[]);
+  const nums=[["Objectifs définis",goals.length],["Objectifs en cours",goals.filter(g=>!(g.steps||[]).length||g.steps.some(x=>!x.completed)).length],["Actions réalisées",st.filter(x=>x.completed).length],["Habitudes suivies",(S.habits||[]).length],["Bilans effectués",P().b.filter(b=>b&&Object.values(b).some(v=>v)).length],["Journées actives",Object.values(S.days||{}).filter(isActive).length]];
+  app.innerHTML='<p><button class="btn ghost" id="pl-back">‹ Retour</button></p><div class="card"><h2>📊 Mon tableau de bord</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center">'+nums.map(n=>'<div style="border:1px solid var(--line);border-radius:14px;padding:8px"><b style="font-size:26px">'+n[1]+'</b><br><span class="hint">'+n[0]+'</span></div>').join("")+'</div></div><div class="card"><h2>🎯 Mon plan d’action</h2>'+PQ.map((q,i)=>ta("q"+i,q,P().q[i])).join("")+'<p class="hint">Enregistré pendant que tu écris. Ajuste-le quand tu veux.</p></div><div class="card"><h2>🧾 Mon bilan trimestriel</h2><div style="display:flex;gap:6px">'+[0,1,2,3].map(i=>'<button class="btn'+(i===tri?'':' ghost')+'" data-tri="'+i+'" style="flex:1;padding:0">T'+(i+1)+'</button>').join("")+'</div>'+BQ.map((q,i)=>ta("b"+i,q,(P().b[tri]||{})[i])).join("")+'</div>';
+}
+function accountBox(){
+  const d=document.createElement("dialog");d.style.cssText="border:0;border-radius:20px;padding:20px;width:min(340px,90vw);background:var(--card);color:var(--ink)";
+  d.innerHTML='<h2>👤 Mon compte</h2><p><b>+'+esc(JSON.parse(get(SK)).p)+'</b></p><p><button class="btn" id="acc-out" style="width:100%">Se déconnecter</button></p><p class="hint">Ton carnet est conservé. Reconnecte-toi avec ton mot de passe.</p><p><button class="btn ghost" id="ab-x" style="width:100%">Fermer</button></p>';
+  document.body.appendChild(d);d.showModal();d.querySelector("#ab-x").onclick=()=>d.remove();d.addEventListener("close",()=>d.remove());
+}
+function last_(){
+  const h=document.querySelector("header");
+  if(get(SK)&&get("br27_plan")&&h&&!document.getElementById("ab-btn"))h.insertAdjacentHTML("afterend",'<p style="text-align:right;margin:0 0 8px"><button class="btn ghost" id="ab-btn">👤 Mon compte</button></p>');
+  const pri=[...app.children].find(el=>/Mes 3 priorités/.test((el.querySelector("h2")||{}).textContent||""));
+  if(pri&&!app.querySelector("#pl-card"))app.insertAdjacentHTML("afterbegin",'<p id="pl-card"><button class="btn" data-plan style="width:100%;min-height:56px">'+((P().q[0])?"🎯 Mon plan et mes bilans":"🎯 Commence ici : mon plan 2027")+'</button></p>');
+  if(app.querySelector(".mgrid")&&!app.querySelector("[data-plan]"))app.insertAdjacentHTML("afterbegin",'<p><button class="btn ghost" data-plan style="width:100%">🎯 Mon plan et mes bilans</button></p>');
+  app.querySelectorAll(".card").forEach(c=>{const t=(c.querySelector("h2")||{}).textContent||"";if(/^Me déconnecter/i.test(t))c.hidden=true;if(/Se déconnecter pour protéger/i.test(t))c.querySelector("h2").textContent="Mes temps sans écran"});
+}
+document.addEventListener("click",e=>{
+  if(e.target.id==="ab-btn")return accountBox();
+  if(e.target.id==="pl-back")return render();
+  if(e.target.closest("[data-plan]")){planPage();window.scrollTo(0,0);return}
+  const t=e.target.closest("[data-tri]");if(t){tri=+t.dataset.tri;planPage()}
+});
+document.addEventListener("input",e=>{const k=e.target.dataset.pl;if(!k)return;const i=+k.slice(1);if(k[0]==="q")P().q[i]=e.target.value;else (P().b[tri]=P().b[tri]||{})[i]=e.target.value;keepState()});
+document.addEventListener("DOMContentLoaded",()=>{
+  document.head.insertAdjacentHTML("beforeend",'<style>body{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}#saved{position:fixed!important;top:auto!important;bottom:calc(92px + env(safe-area-inset-bottom))!important;right:12px!important;pointer-events:none;animation:sv 2.5s forwards}@keyframes sv{70%{opacity:1}100%{opacity:0}}#app svg{overflow:visible}</style>');
+  const sv=document.getElementById("saved");if(sv)new MutationObserver(()=>{sv.style.animation="none";sv.offsetWidth;sv.style.animation=""}).observe(sv,{childList:true,characterData:true,subtree:true});
+  new MutationObserver(last_).observe(app,{childList:true});last_();
+  const ds=Object.keys(S.days||{}).filter(k=>isActive(S.days[k])).sort().pop();
+  if(ds&&get("br27_plan")&&(Date.now()-new Date(ds))/864e5>3)toast("Heureux de te revoir 🌱 Reprends par un seul petit pas.");
+});
 })();
