@@ -517,7 +517,7 @@ function accountBox(){
 }
 function last_(){
   const h=document.querySelector("header");
-  if(get(SK)&&get("br27_plan")&&h&&!document.getElementById("ab-btn"))h.insertAdjacentHTML("afterend",'<p style="text-align:right;margin:0 0 8px"><button class="btn ghost" id="ab-btn">👤 Mon compte</button></p>');
+  if(get(SK)&&get("br27_plan")&&h&&!document.getElementById("ab-btn"))h.insertAdjacentHTML("beforeend",'<button id="ab-btn" aria-label="Mon compte" title="Mon compte" style="position:absolute;top:8px;right:8px;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:20px">👤</button>');h.style.position="relative";
   const pri=[...app.children].find(el=>/Mes 3 priorités/.test((el.querySelector("h2")||{}).textContent||""));
   if(pri&&!app.querySelector("#pl-card"))app.insertAdjacentHTML("afterbegin",'<p id="pl-card"><button class="btn" data-plan style="width:100%;min-height:56px">'+((P().q[0])?"🎯 Mon plan et mes bilans":"🎯 Commence ici : mon plan 2027")+'</button></p>');
   if(app.querySelector(".mgrid")&&!app.querySelector("[data-plan]"))app.insertAdjacentHTML("afterbegin",'<p><button class="btn ghost" data-plan style="width:100%">🎯 Mon plan et mes bilans</button></p>');
@@ -537,4 +537,11 @@ document.addEventListener("DOMContentLoaded",()=>{
   const ds=Object.keys(S.days||{}).filter(k=>isActive(S.days[k])).sort().pop();
   if(ds&&get("br27_plan")&&(Date.now()-new Date(ds))/864e5>3)toast("Heureux de te revoir 🌱 Reprends par un seul petit pas.");
 });
+function signature(){
+  const h=document.querySelector("header");
+  if(h)h.querySelectorAll("*").forEach(el=>{if(!el.children.length&&/^\s*Linguère Ndiaye Signature\s*$/i.test(el.textContent))el.hidden=true});
+  const link=[...document.querySelectorAll('a[href*="confidentialite"]')].filter(x=>!x.closest("#app")).pop();
+  if(link&&!document.getElementById("sig"))(link.parentNode===document.body?link:link.parentNode).insertAdjacentHTML("afterend",'<p id="sig" style="text-align:center;font-size:13px;opacity:.85;margin:6px 0 0">Développé par <b>Linguère Ndiaye Signature</b></p>');
+}
+document.addEventListener("DOMContentLoaded",()=>{signature();new MutationObserver(signature).observe(document.body,{childList:true,subtree:true})});
 })();
